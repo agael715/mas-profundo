@@ -1388,6 +1388,7 @@
     'Con el turbo cavas el triple de rápido y sin gastar batería.',
     'Los murciélagos duermen en el techo de las cuevas. Si te ven, corre.',
     'Pulsa «Mi robot» en el pueblo para cambiarle el estilo.',
+    'El juego se actualiza solo al abrirlo con internet. Tu partida no se pierde.',
   ];
   const results = (function () {
     let S = null, t = 0, rows = [], revealed = 0, shown = 0, target = 0, total = 0, phase = 0, confetti = [], dust = [], canKey = 0, mul = 1, chestMoney = 0;
