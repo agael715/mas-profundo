@@ -1,8 +1,8 @@
 {
-  "version": 7,
+  "version": 8,
   "shell": 1,
-  "commit": "4f150adc8229bf13e7f6ce0dbe62cbc95e63b474",
-  "notes": "Versión 2.1: más difícil abajo, guardianes, temblores, presión y muchos estilos nuevos",
+  "commit": "5f5fc8f21703eb09006384d9c40a54e71ab4082a",
+  "notes": "Versión 2.2: piezas del robot en pixel art, más estilos y las Afueras",
   "files": {
     "css/base.css": {
       "size": 401,
@@ -13,36 +13,44 @@
       "sha256": "5202853a89658ec62fb1b26c8ce25f08bf91c329816b6e2bb1b56ec72d2e9329"
     },
     "css/style.css": {
-      "size": 52098,
-      "sha256": "93a8b7154d006cc78de1fe715fbfb07897435ade3e96a87476af73ed79c9d449"
+      "size": 53944,
+      "sha256": "5a67bc5d874b190b2d434078717226aff5eb8c33dcaf60066a732b30e15ca941"
     },
     "index.html": {
-      "size": 727,
-      "sha256": "3d1ae3a24087631f83b997da1ee9d99d55e44bdd75c894031c793d3a3f122c07"
+      "size": 806,
+      "sha256": "5b46c788025e9331e7f28f815023c2d7b542a00da3c9dd54dc2c624f7f6718c2"
+    },
+    "js/afueras.js": {
+      "size": 36804,
+      "sha256": "d5509b2069c8c0029078597d890e04dfbc3332874cb17557b2d42f534388223f"
     },
     "js/audio.js": {
-      "size": 43045,
-      "sha256": "ee2def7fec806618c1f883e39101d33f119d18cf4ad5ee0b9c75c40d0731b6b2"
+      "size": 44650,
+      "sha256": "3c2fc7e2c7a742f643e77dafe4658154079262a5bfd3d88ce77e7ca0bea0998f"
     },
     "js/core.js": {
-      "size": 5925,
-      "sha256": "ec248c6bd3b1710dd146979e484461aad6e62313c2a5a92551e6da86672c4bfc"
+      "size": 5988,
+      "sha256": "91ba587821a2fcf1349d532d04bb59e8a11a1aa6e849ef3b404e385253cf78e9"
     },
     "js/data.js": {
-      "size": 29102,
-      "sha256": "a16c38f0f7c452cd3f4a2edae0bc9e14e758b13cf54d9acd491794007aed4611"
+      "size": 34725,
+      "sha256": "fc8490eeab6088c321b70173d79f2b775dd417201e8a86bb60136393b23eaaf9"
+    },
+    "js/piezas.js": {
+      "size": 28363,
+      "sha256": "6607f87e91c3048cb02dbf9372125c5f84b211fca7239d780bf85a3ea1984136"
     },
     "js/render.js": {
-      "size": 167224,
-      "sha256": "bcec44d30fdc443bd16cf6790511dccbc9eed1bb19e335f3ef639f7506e3a18e"
+      "size": 145264,
+      "sha256": "57e8560d493b107141c276985f95638aefe7deac02e6a800d547cbf31f8c16d0"
     },
     "js/ui.js": {
-      "size": 113286,
-      "sha256": "60937731ac39aa7d95a3699d6fde2fc6fcdcc9c312cdacf22d27cb9f4b410499"
+      "size": 115156,
+      "sha256": "5f0e90a523eecbd4ef1a1aaf05631a708968c9aab7d3f5a37162332d8fe7c07f"
     },
     "js/version.js": {
       "size": 153,
-      "sha256": "f313fac3c2eb3bdf77aca619272903eb8dc03f2e914cacccb48a563c89dac8b4"
+      "sha256": "6f2a0ddcfaa73ddf6000f4cae500497b1b726a5281eced932844ecba019a2597"
     },
     "js/world.js": {
       "size": 61521,
