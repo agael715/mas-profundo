@@ -949,10 +949,11 @@
     G.on('boost', d => { const cx = d.tx + 0.5, cy = d.ty + 0.5; flash('#ffb43a', 0.2); ring(cx, cy, 3, '#ffd27a', 0.6, 0.18); fire(cx, cy, 12, 4); text(cx, cy - 0.5, '¡TURBO!', '#ffc23a', 0.5, 1.8); happyT = 0.9; });
     const WATERC = ['#d8f7ff', '#6cc8ec', '#2680c0'];
     G.on('flood', d => { const cx = d.tx + 0.5, cy = d.ty + 0.5; chips(cx, cy, 34, WATERC, 7, 3); ring(cx, cy, 2.4, '#8fdcff', 0.5, 0.16); shake(0.3); text(cx, cy - 0.6, '¡AGUA!', '#8fdcff', 0.5, 1.5); });
+    G.on('air:pop', d => { chips(d.x + 0.5, d.y + 0.1, 5, WATERC, 2.2, 1); });
     G.on('splash', d => { chips(d.x + 0.5, d.y + 0.4, d.enter ? 14 : 6, WATERC, 3.5, 3); });
     G.on('steam', d => { const cx = d.tx + 0.5, cy = d.ty + 0.5; for (let i = 0; i < 3; i++) dust(cx, cy, 2, '#dfe6ee', 1.6); sparks(cx, cy, 4, '#ffb43a', 4); });
     G.on('spore', d => { const cx = d.tx + 0.5, cy = d.ty + 0.5; dug.add(d.ty * 64 + d.tx); chips(cx, cy, 26, ['#e6b8ff', '#a855e0', '#fff0a8'], 4, 1); ring(cx, cy, 2.6, '#c77dff', 0.7, 0.2); glints(cx, cy, 16, '#d79aff', 4); if (d.hit) { flash('#b45aff', 0.3); text(cx, cy - 0.6, '¡AL REVÉS!', '#e6b8ff', 0.5, 1.8); } });
-    G.on('mimic', d => { fx.push({ t: 'bite', x: d.tx + 0.5, y: d.ty + 0.5, dur: 0.7, age: 0 }); chips(d.tx + 0.5, d.ty + 0.5, 14, ['#7d4a22', '#a0652f', '#ffffff'], 5, 2); text(d.tx + 0.5, d.ty - 0.4, '¡ERA UN MIMO!', '#ff8a7a', 0.45, 1.8); });
+    G.on('mimic', d => { fx.push({ t: 'bite', x: d.tx + 0.5, y: d.ty + 0.5, dur: 0.7, age: 0 }); chips(d.tx + 0.5, d.ty + 0.5, 14, ['#7d4a22', '#a0652f', '#ffffff'], 5, 2); });
     G.on('topo:dig', d => { dug.add(d.ty * 64 + d.tx); chips(d.tx + 0.5, d.ty + 0.5, 6, [(TILES[d.tile] || {}).color || '#888'], 3, 1.5); dust(d.tx + 0.5, d.ty + 0.5, 2, null, 0.8); });
     G.on('topo:steal', d => { text(d.x + 0.5, d.y - 0.5, '¡TE ROBÓ!', '#ff8a7a', 0.48, 1.6); shake(0.25); glints(d.x + 0.5, d.y + 0.5, 10, (D.ORES[d.ore] || {}).color || '#fff', 4); });
     G.on('topo:caught', d => { const cx = d.x + 0.5, cy = d.y + 0.5; text(cx, cy - 0.6, '¡ATRAPADO!  +$' + d.prize, '#ffe14a', 0.5, 2); ring(cx, cy, 2.4, '#ffe14a', 0.6, 0.16); for (let i = 0; i < 12; i++) P({ t: 'coin', x: cx, y: cy, vx: rnd(-4, 4), vy: rnd(-7, -2), g: 18, life: rnd(0.8, 1.5), max: 1.5, s: 0.1, bounce: true }); glints(cx, cy, 14, (D.ORES[d.ore] || {}).color || '#fff', 4); happyT = 1.4; });
@@ -1754,6 +1755,20 @@
 
     // ---- marcas de profundidad y récord ----
     drawDepthMarks(ctx, run, ty0, ty1);
+
+    // ---- burbujas de aire sobre el robot ----
+    if (run.air != null && run.air < run.airMax && !run.ended && !ascending && rb.state !== 'dead') {
+      const u = Math.max(1, Math.round(S / 20)), n = run.airMax, full = Math.ceil(run.air), step = 8 * u;
+      const bx = Math.round((rb.x + 0.5) * S + ox - (n * step - u) / 2), by = Math.round((rb.y - 0.42) * S + oy);
+      const box = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+      for (let i = 0; i < n; i++) {
+        const last = i === full - 1 && run.under, x = bx + i * step, y = by + (last ? Math.round(Math.sin(rt * 14)) * u : 0);
+        if (i < full) { // burbuja llena
+          box(x + 2 * u, y, 3 * u, 7 * u, '#123a5c'); box(x + u, y + u, 5 * u, 5 * u, '#123a5c'); box(x, y + 2 * u, 7 * u, 3 * u, '#123a5c');
+          box(x + 2 * u, y + u, 3 * u, 5 * u, '#6fd0ff'); box(x + u, y + 2 * u, 5 * u, 3 * u, '#6fd0ff'); box(x + 2 * u, y + 2 * u, 2 * u, u, '#ffffff'); box(x + 2 * u, y + 3 * u, u, u, '#ffffff');
+        } else { ctx.globalAlpha = 0.55; box(x + 2 * u, y + 2 * u, 3 * u, 3 * u, full ? '#123a5c' : Math.sin(rt * 12) > 0 ? '#e8403a' : '#5c1212'); ctx.globalAlpha = 1; }
+      }
+    }
 
     // ---- textos flotantes ----
     for (const t of texts) {

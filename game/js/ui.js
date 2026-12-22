@@ -1339,6 +1339,7 @@
     'Con el turbo cavas el triple de rápido y sin gastar batería.',
     'Los murciélagos duermen en el techo de las cuevas. Si te ven, corre.',
     'Si un cofre parpadea, no lo abras: muerde.',
+    'Con el agua por encima de ti se gastan las burbujas. ¡Sal a respirar!',
     'Las paredes húmedas esconden agua. Te frena, pero convierte la lava en roca.',
     'Las vainas moradas se hinchan si te quedas cerca. ¡Pasa rápido!',
     'El topo ladrón se para a descansar: ese es el momento de atraparlo.',
@@ -1760,6 +1761,7 @@
     G.on('boost', () => feed('🚀 <span>Turbo</span> <b>cavas ×3 sin gastar batería</b>', 'cell'));
     G.on('ghost', () => { if (!throttled('ghost', 20)) alertMsg('👻 Un espectro atraviesa la roca… ¡aléjate!', 'warn', 2400); });
     G.on('flood', () => { if (!throttled('flood', 12)) alertMsg('💧 ¡Se rompió la pared! El agua te frena, pero apaga la lava', 'warn', 2600); });
+    G.on('air:under', () => { if (!throttled('air', 45)) alertMsg('💧 ¡Estás bajo el agua! Sal antes de quedarte sin burbujas', 'warn', 2600); });
     G.on('spore', d => { if (d.hit) alertMsg('🍄 ¡Esporas! Izquierda y derecha están al revés', 'warn', 2600); });
     G.on('topo', () => alertMsg('🐾 Algo escarba cerca… viene por tu carga', 'warn', 2200));
     G.on('topo:steal', d => alertMsg(`🐾 ¡Un topo te robó <b>${oreName(d.ore)}</b>! ¡Atrápalo!`, 'warn', 3000));
@@ -1771,7 +1773,7 @@
     G.on('hurt', d => {
       bumpEl('hud-hearts', 'hit');
       flashHud('flash-red');
-      const src = { lava: '🔥 ¡Lava!', gas: '☁ ¡Gas!', rock: '🪨 ¡Roca!', worm: '🐛 ¡Mordisco!', bat: '🦇 ¡Murciélago!', ghost: '👻 ¡Espectro!', mimic: '📦 ¡El cofre muerde!', fall: '¡Caída!' }[d && d.source] || '¡Golpe!';
+      const src = { lava: '🔥 ¡Lava!', gas: '☁ ¡Gas!', rock: '🪨 ¡Roca!', worm: '🐛 ¡Mordisco!', bat: '🦇 ¡Murciélago!', ghost: '👻 ¡Espectro!', mimic: ' ', drown: '💧 ¡Sin aire!', fall: '¡Caída!' }[d && d.source] || '¡Golpe!';
       pop(`${src} -${(d && d.amount) || 1} ❤`, 'hurt', { life: 1200 });
     });
     G.on('rescue', () => banner('<small>¡RESCATE!</small>🚡 El ascensor salvó tu carga', 'record', 2600));

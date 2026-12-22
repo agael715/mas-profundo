@@ -823,6 +823,7 @@
     on('steam', () => { if (gate('steam', 0.12, 3, 0.7)) noise({ t: ctx.currentTime, dur: 0.7, vol: 0.09, type: 'highpass', f: 2600, f2: 5200 }); });
     on('puff', () => { if (gate('puff', 0.4, 2, 0.5)) tone({ t: ctx.currentTime, f: 160, f2: 420, dur: 0.8, type: 'triangle', vol: 0.04 }); });
     on('spore', d => { const t = ctx.currentTime; noise({ t, dur: 0.45, vol: 0.12, type: 'lowpass', f: 1400, f2: 300 }); if (d.hit) for (let i = 0; i < 4; i++) tone({ t: t + 0.1 + i * 0.13, f: i % 2 ? 520 : 390, f2: i % 2 ? 390 : 520, dur: 0.16, type: 'sine', vol: 0.05, echo: 0.3 }); });
+    on('air:pop', d => { const t = ctx.currentTime, f = 380 + (d.left || 0) * 45; tone({ t, f, f2: f * 1.9, dur: 0.09, type: 'sine', vol: d.left < 3 ? 0.13 : 0.08 }); });
     on('mimic', () => { const t = ctx.currentTime; tone({ t, f: 130, f2: 60, dur: 0.35, type: 'sawtooth', vol: 0.1, filter: { type: 'lowpass', f: 900 } }); for (const k of [0.12, 0.24]) noise({ t: t + k, dur: 0.05, vol: 0.18, type: 'highpass', f: 1800 }); });
     on('topo', () => { const t = ctx.currentTime; for (let i = 0; i < 6; i++) noise({ t: t + i * 0.11, dur: 0.07, vol: 0.09, type: 'lowpass', f: 700, f2: 300 }); });
     on('topo:steal', () => { const t = ctx.currentTime; for (let i = 0; i < 4; i++) tone({ t: t + i * 0.07, f: 700 + i * 160, f2: 900 + i * 160, dur: 0.06, type: 'square', vol: 0.03 }); });

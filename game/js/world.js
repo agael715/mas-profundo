@@ -37,7 +37,7 @@
     BAT_FROM_M: 330, BAT_TO_M: 1150, MAX_BATS: 8, BAT_SPEED: 3.4,
     GHOST_SPEED: 1.25, GHOST_LIFE: 15,
     MAX_SPARKS: 40,
-    WATER_TICK: 0.16, WATER_LEVEL: 5, SPRING_UNITS: 14, WATER_SLOW: 0.5, WATER_DRY: 0.012, // el agua suelta se filtra poco a poco
+    WATER_TICK: 0.16, WATER_LEVEL: 5, SPRING_UNITS: 14, WATER_SLOW: 0.5, AIR_BUBBLES: 8, AIR_SEC: 1, AIR_REFILL: 4, DROWN_EVERY: 2, WATER_DRY: 0.012, // el agua suelta se filtra poco a poco
     SPORE_TIME: 6, PUFF_SWELL: 0.9, PUFF_R: 2.4,
     TOPO_FROM_M: 40, TOPO_COMING: 3, TOPO_FLEE: 6.2, TOPO_LIFE: 11,
     STEP: 1 / 30,         // subpaso máximo de simulación
@@ -364,6 +364,7 @@
       drillTier: st.drillTier, drillSpeed: st.drillSpeed, returnFactor: st.returnFactor,
       biome: D.biomeAt(0).key,
       rescued: false,
+      air: K.AIR_BUBBLES, airMax: K.AIR_BUBBLES, under: false, _drownT: 0, // burbujas de aire bajo el agua
       fx: { magnet: 0, boost: 0, spore: 0 },   // segundos restantes de cada efecto
       path: [{ x: START.tx, y: START.ty }], // camino del cable: casillas recorridas, sin bucles
       ascendTime: 0,
@@ -860,6 +861,18 @@
   }
 
   // Agua: cae, se extiende perdiendo nivel y convierte en roca la lava que toca.
+  // Aire: solo se gasta con agua también encima; con una sola capa el robot respira.
+  function updateAir(run, dt) {
+    const r = run.robot, w = run.world;
+    const under = !run.ascending && getTile(w, r.tx, r.ty) === T.WATER && getTile(w, r.tx, r.ty - 1) === T.WATER;
+    if (under !== run.under) { run.under = under; if (under) emit('air:under', {}); }
+    if (!under) { run._drownT = 0; run.air = Math.min(K.AIR_BUBBLES, run.air + K.AIR_REFILL * dt); return; }
+    const was = Math.ceil(run.air);
+    run.air = Math.max(0, run.air - dt / K.AIR_SEC);
+    if (Math.ceil(run.air) < was) emit('air:pop', { left: Math.ceil(run.air), x: r.tx, y: r.ty });
+    if (run.air <= 0 && (run._drownT -= dt) <= 0) { run._drownT = K.DROWN_EVERY; hurt(run, 1, 'drown'); }
+  }
+
   function updateWater(run, dt) {
     const w = run.world, r = run.robot;
     if ((run._waterT -= dt) > 0) return;
@@ -1133,6 +1146,7 @@
     updateRocks(run, dt);
     updateLava(run, dt);
     updateWater(run, dt);
+    if (r.state !== 'dead') updateAir(run, dt);
     updateExplosions(run, dt);
     updateEntities(run, dt);
 
