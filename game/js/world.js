@@ -37,7 +37,7 @@
     BAT_FROM_M: 330, BAT_TO_M: 1150, MAX_BATS: 8, BAT_SPEED: 3.4,
     GHOST_SPEED: 1.25, GHOST_LIFE: 15,
     MAX_SPARKS: 40,
-    WATER_TICK: 0.16, WATER_LEVEL: 5, SPRING_UNITS: 14, WATER_SLOW: 0.5, AIR_BUBBLES: 8, AIR_SEC: 1, AIR_REFILL: 4, DROWN_EVERY: 2, WATER_DRY: 0.012, // el agua suelta se filtra poco a poco
+    WATER_TICK: 0.16, WATER_FULL: 8, SPRING_UNITS: 32, WATER_REACH: 22, WATER_SLOW_LV: 3, WATER_SLOW: 0.5, AIR_BUBBLES: 8, AIR_SEC: 1, AIR_REFILL: 4, DROWN_EVERY: 2, WATER_DRY: 0.012, // solo se secan los charcos de 1 o 2 unidades
     SPORE_TIME: 6, PUFF_SWELL: 0.9, PUFF_R: 2.4,
     TOPO_FROM_M: 40, TOPO_COMING: 3, TOPO_FLEE: 6.2, TOPO_LIFE: 11,
     STEP: 1 / 30,         // subpaso máximo de simulación
@@ -218,7 +218,6 @@
   const NO_LAVA = { hielo: 1, hongos: 1, vacio: 1 };
 
   const WET = { cuevas: 1, cristal: 1, hongos: 1 };
-  const FLOOD = 8; // marca en el nivel del agua: es una inundación y se irá secando
 
   function genRow(w, y) {
     const C = w.cols, s = w.seed;
@@ -278,7 +277,7 @@
       }
       if (w.lost && w.lost.x === x && w.lost.y === y) id = T.LOSTBOT;
       row[x] = id;
-      if (id === T.LAVA || id === T.WATER) lv[x] = K.LAVA_LEVEL;
+      if (id === T.LAVA) lv[x] = K.LAVA_LEVEL; else if (id === T.WATER) lv[x] = K.WATER_FULL;
       if (id === T.RELIC) w.relics[x + ',' + y] = pickRelic(w);
     }
   }
@@ -322,7 +321,7 @@
   }
   function lavaLevel(w, tx, ty) {
     if (tx < 0 || tx >= w.cols || ty < 0 || ty >= w.rowsGenerated) return 0;
-    return w.lv[ty][tx] & 7;
+    return w.lv[ty][tx];
   }
 
   G.World = {
@@ -569,9 +568,11 @@
     if (ddx * ddx + ddy * ddy <= (R + 0.5) * (R + 0.5)) hurt(run, 1, 'gas');
   }
 
+  const waterAt = (w, x, y) => (getTile(w, x, y) === T.WATER ? w.lv[y][x] : 0); // unidades de agua: 8 = bloque lleno
+
   function openSpring(run, tx, ty) {
     run.world.springs.push({ x: tx, y: ty, left: K.SPRING_UNITS });
-    setTile(run.world, tx, ty, T.WATER, K.WATER_LEVEL | FLOOD);
+    setTile(run.world, tx, ty, T.WATER, K.WATER_FULL);
     emit('flood', { tx, ty });
   }
 
@@ -607,7 +608,7 @@
   // ---- Robot ----
   function moveTo(run, tx, ty, speed, state) {
     const r = run.robot, w = run.world;
-    const wet = getTile(w, r.tx, r.ty) === T.WATER || getTile(w, tx, ty) === T.WATER;
+    const wet = waterAt(w, r.tx, r.ty) >= K.WATER_SLOW_LV || waterAt(w, tx, ty) >= K.WATER_SLOW_LV;
     if (wet) { speed *= K.WATER_SLOW; r.fallDist = 0; } // el agua frena y amortigua la caída
     r.tx = tx; r.ty = ty; r.speed = speed; r.moving = true; r.state = state;
   }
@@ -860,11 +861,10 @@
     }
   }
 
-  // Agua: cae, se extiende perdiendo nivel y convierte en roca la lava que toca.
   // Aire: solo se gasta con agua también encima; con una sola capa el robot respira.
   function updateAir(run, dt) {
     const r = run.robot, w = run.world;
-    const under = !run.ascending && getTile(w, r.tx, r.ty) === T.WATER && getTile(w, r.tx, r.ty - 1) === T.WATER;
+    const under = !run.ascending && waterAt(w, r.tx, r.ty) >= 6 && waterAt(w, r.tx, r.ty - 1) >= 2;
     if (under !== run.under) { run.under = under; if (under) emit('air:under', {}); }
     if (!under) { run._drownT = 0; run.air = Math.min(K.AIR_BUBBLES, run.air + K.AIR_REFILL * dt); return; }
     const was = Math.ceil(run.air);
@@ -873,41 +873,53 @@
     if (run.air <= 0 && (run._drownT -= dt) <= 0) { run._drownT = K.DROWN_EVERY; hurt(run, 1, 'drown'); }
   }
 
+  // Agua: cada bloque guarda de 1 a 8 unidades que se MUEVEN (caen, se reparten a los lados), nunca se crean.
+  // Solo entra agua nueva por una pared rota, y solo se pierde al enfriar lava, en un campamento o al secarse un charco.
   function updateWater(run, dt) {
-    const w = run.world, r = run.robot;
+    const w = run.world, r = run.robot, FULL = K.WATER_FULL;
     if ((run._waterT -= dt) > 0) return;
     run._waterT = K.WATER_TICK;
+    const put = (x, y, n) => setTile(w, x, y, n > 0 ? T.WATER : T.AIR, n);
+    const open = id => id === T.AIR || id === T.WATER;
     for (let i = w.springs.length - 1; i >= 0; i--) {
       const s = w.springs[i], id = getTile(w, s.x, s.y);
-      if (s.left <= 0 || isSolid(id) || id === T.LAVA) { w.springs.splice(i, 1); continue; }
-      if (id === T.AIR) { setTile(w, s.x, s.y, T.WATER, K.WATER_LEVEL | FLOOD); s.left--; }
-      else if (Math.random() < 0.1) s.left--;
+      if (s.left <= 0 || !open(id)) { w.springs.splice(i, 1); continue; }
+      const lv = waterAt(w, s.x, s.y), n = Math.min(4, s.left, FULL - lv);
+      if (n > 0) { put(s.x, s.y, lv + n); s.left -= n; }
     }
     const lo = Math.max(0, r.ty - K.SIM_ROWS), hi = Math.min(w.rowsGenerated - 2, r.ty + K.SIM_ROWS);
     for (let y = hi; y >= lo; y--) {
-      const row = w.rows[y], lvr = w.lv[y], flip = Math.random() < 0.5;
+      const row = w.rows[y], lvr = w.lv[y], under = w.rows[y + 1], flip = Math.random() < 0.5, camp = campZone(y);
       for (let i = 1; i < w.cols - 1; i++) {
         const x = flip ? w.cols - 1 - i : i;
         if (row[x] !== T.WATER) continue;
-        let raw = lvr[x], lv = raw & 7, fl = raw & FLOOD, used = false;
+        let lv = lvr[x];
         for (const [ax, ay] of [[x, y + 1], [x - 1, y], [x + 1, y], [x, y - 1]]) {
-          if (ay < 0 || w.rows[ay][ax] !== T.LAVA) continue;
-          setTile(w, ax, ay, ax === r.tx && ay === r.ty ? T.AIR : T.BASALT);
-          if (Math.abs(ay - r.ty) < 10) emit('steam', { tx: ax, ty: ay }); used = true;
+          if (lv <= 0 || ay < 0 || w.rows[ay][ax] !== T.LAVA) continue;
+          setTile(w, ax, ay, ax === r.tx && ay === r.ty ? T.AIR : T.BASALT); lv--;
+          if (Math.abs(ay - r.ty) < 10) emit('steam', { tx: ax, ty: ay });
         }
-        if (used && --lv <= 0) { setTile(w, x, y, T.AIR); continue; }
-        if (fl && Math.random() < K.WATER_DRY * (y > 0 && w.rows[y - 1][x] === T.WATER ? 0.4 : 1) && --lv <= 0) { setTile(w, x, y, T.AIR); continue; }
-        const b = w.rows[y + 1][x], bl = w.lv[y + 1][x] & 7;
-        if (b === T.AIR) { setTile(w, x, y, T.AIR); if (!campZone(y + 1)) setTile(w, x, y + 1, T.WATER, lv | fl); continue; }
-        if (b === T.WATER && bl < K.WATER_LEVEL && fl) { // llena primero lo de abajo
-          const mv = Math.min(lv, K.WATER_LEVEL - bl); setTile(w, x, y + 1, T.WATER, (bl + mv) | FLOOD); lv -= mv;
-          if (lv <= 0) { setTile(w, x, y, T.AIR); continue; }
+        if (lv > 0 && open(under[x])) { // primero cae y llena lo de abajo
+          const bl = waterAt(w, x, y + 1), mv = Math.min(lv, FULL - bl);
+          if (mv > 0) { if (!campZone(y + 1)) put(x, y + 1, bl + mv); lv -= mv; }
         }
-        if (lv > 1) {
+        if (lv > 0 && !camp) { // luego se reparte: 8 con sitio a los dos lados queda en 6 y da 1 a cada uno
           const s = Math.random() < 0.5 ? -1 : 1;
-          for (const d of [s, -s]) if (row[x + d] === T.AIR && lv > 1 && !campZone(y)) { lv--; setTile(w, x + d, y, T.WATER, Math.max(1, lv) | fl); break; }
+          for (const d of [s, -s]) {
+            if (lv <= 0 || !open(row[x + d])) continue;
+            const nl = waterAt(w, x + d, y);
+            if (lv - nl >= 2 || (nl === 0 && open(under[x + d]))) { const mv = Math.max(1, Math.floor((lv - nl) / 4)); put(x + d, y, nl + mv); lv -= mv; continue; }
+            if (lv - nl !== 1 || nl === 0) continue; // casi parejo: busca más allá un hueco, para que la superficie quede plana
+            for (let k = 2; k <= K.WATER_REACH; k++) {
+              const X = x + d * k; if (!open(row[X])) break;
+              const n = waterAt(w, X, y);
+              if (n <= lv - 2) { put(X, y, n + 1); lv--; break; }
+              if (n === 0) break;
+            }
+          }
         }
-        lvr[x] = lv | fl;
+        if (lv > 0 && lv <= 2 && !open(under[x]) && Math.random() < K.WATER_DRY) lv--;
+        put(x, y, lv);
       }
     }
   }

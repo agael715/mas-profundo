@@ -1,4 +1,4 @@
 // El número lo cambia solo el script de publicar; el nombre es el que ve el jugador.
 window.G = window.G || {};
-G.VERSION = 4;
-G.VERSION_NAME = '2.0.2';
+G.VERSION = 5;
+G.VERSION_NAME = '2.0.3';

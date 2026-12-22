@@ -505,7 +505,7 @@
     }
     return cv;
   }
-  const LVH = { lava: [0, 0.42, 0.7, 0.86], water: [0, 0.28, 0.46, 0.62, 0.76, 0.88] };
+  const LVH = { lava: [0, 0.42, 0.7, 0.86], water: [0, 0.13, 0.25, 0.37, 0.5, 0.62, 0.74, 0.86, 0.95] };
   function drawLiquid(ctx, world, x, y, id, alpha) {
     const water = id === T.WATER, sh = water ? WATER_SH : LAVA_SH, H = water ? LVH.water : LVH.lava, X = x * S + ox, Y = y * S + oy, u = S / 16;
     const lvl = (xx, yy) => H[clamp(G.World.lavaLevel(world, xx, yy) || 1, 1, H.length - 1)];
