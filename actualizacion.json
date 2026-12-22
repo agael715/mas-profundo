@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "shell": 1,
+  "commit": "5e5b6d4b0bb01be8561a4b0e634e24894cb12ed9",
+  "notes": "Primera versión con actualizaciones automáticas",
+  "files": {
+    "css/base.css": {
+      "size": 401,
+      "sha256": "ee2b3298bb4c3b17bf7a05f15c9b5373339cef54bb0544f23781653870c35860"
+    },
+    "css/style.css": {
+      "size": 45970,
+      "sha256": "a2f3f2f47cbc1e672abaefce6258b6e96f0eb8f8b9bc4476530ba62125fbe30b"
+    },
+    "index.html": {
+      "size": 679,
+      "sha256": "08c0f8667ea04ec777041ab3ee92900bb2f9b86a2c38b6bbba088a1eebea7132"
+    },
+    "js/audio.js": {
+      "size": 39650,
+      "sha256": "0db3ac3cd6ab3c5ed99399ccb5c4fe0ff23d45b56c4cf2fdce3096fd65f314cb"
+    },
+    "js/core.js": {
+      "size": 5925,
+      "sha256": "ec248c6bd3b1710dd146979e484461aad6e62313c2a5a92551e6da86672c4bfc"
+    },
+    "js/data.js": {
+      "size": 18796,
+      "sha256": "a510be777e2afb7187ff8cbaf6f85ca1dc808d3f2abfd3a59da4a6acbb36fc8c"
+    },
+    "js/render.js": {
+      "size": 111820,
+      "sha256": "f15185314c5c41c456a8beb82896baca612e371b8905d043d22bc9fd5cdfb43f"
+    },
+    "js/ui.js": {
+      "size": 109932,
+      "sha256": "41e3057ac1d572f69857846994365652569be8e50ff49f10af6628c0304d3ebe"
+    },
+    "js/version.js": {
+      "size": 83,
+      "sha256": "43480f8c1f83c925dc0a3e75c0b9b19b26b5d84b3031070ab39c713390f15579"
+    },
+    "js/world.js": {
+      "size": 42631,
+      "sha256": "f30f9e0d42ae2e489c72f2c5767f1d62c39cb5a0217f6637d184b9b0e62b3b4e"
+    }
+  }
+}
