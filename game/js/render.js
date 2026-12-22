@@ -505,21 +505,29 @@
     }
     return cv;
   }
-  const LVH = { lava: [0, 0.42, 0.7, 0.86], water: [0, 0.13, 0.25, 0.37, 0.5, 0.62, 0.74, 0.86, 0.95] };
+  const LVH = { lava: [0, 0.42, 0.7, 0.86], water: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 0.97] };
   function drawLiquid(ctx, world, x, y, id, alpha) {
     const water = id === T.WATER, sh = water ? WATER_SH : LAVA_SH, H = water ? LVH.water : LVH.lava, X = x * S + ox, Y = y * S + oy, u = S / 16;
     const lvl = (xx, yy) => H[clamp(G.World.lavaLevel(world, xx, yy) || 1, 1, H.length - 1)];
-    const hAt = xx => { const i = grid.get(xx, y); return i !== id ? -1 : grid.get(xx, y - 1) === id ? 1 : lvl(xx, y); };
+    const hAt = xx => { const i = grid.get(xx, y); return i !== id ? -1 : grid.get(xx, y - 1) === id && (!water || G.World.lavaLevel(world, xx, y) >= 8) ? 1 : lvl(xx, y); };
     const up = grid.get(x, y - 1) === id, chute = isSolidId(grid.get(x - 1, y)) && isSolidId(grid.get(x + 1, y)) && !isSolidId(grid.get(x, y + 1)) && (up || grid.get(x, y + 1) !== id);
     const f = Math.floor(rt * (water ? 7 : 5)) % LQF, dx = Math.floor(rt * (water ? 5 : 2)) % LQ, dy = chute ? LQ - 1 - Math.floor(rt * (water ? 90 : 22)) % LQ : 0;
     const sx = ((x * 16 + dx) % LQ + LQ) % LQ, sy = f * LQ * 2 + ((y * 16 + dy) % LQ + LQ) % LQ;
     ctx.globalAlpha = alpha;
-    if (up) { ctx.drawImage(sh, sx, sy, 16, 16, X, Y, S, S); ctx.globalAlpha = 1; return; }
+    const n = water ? G.World.lavaLevel(world, x, y) : 8, falls = water && !isSolidId(grid.get(x, y + 1)) && (grid.get(x, y + 1) !== id || G.World.lavaLevel(world, x, y + 1) < 8);
+    if (up && n >= 8) { ctx.drawImage(sh, sx, sy, 16, 16, X, Y, S, S); ctx.globalAlpha = 1; return; }
+    if (water && (up || falls)) { // chorro: tan ancho como el agua que lleva
+      const m = falls ? n : Math.min(n, G.World.lavaLevel(world, x, y - 1)), wd = clamp(m, 1, 8) * 2, a = 8 - wd / 2, fy = f * LQ * 2 + ((y * 16 - Math.floor(rt * 90)) % LQ + LQ) % LQ, top = !up && wd > 6 ? 1 : 0;
+      ctx.drawImage(sh, sx + a, Math.min(fy, f * LQ * 2 + LQ * 2 - 16), wd, 16 - top, X + a * u, Y + top * u, wd * u, S - top * u);
+      ctx.globalAlpha = alpha * 0.7; ctx.fillStyle = '#d8f7ff'; ctx.fillRect(X + a * u, Y + top * u, u, S - top * u); if (wd > 4) ctx.fillRect(X + (a + wd - 1) * u, Y + top * u, u, S - top * u);
+      if (falls) { ctx.globalAlpha = 1; return; }
+      ctx.globalAlpha = alpha;
+    }
     const hc = lvl(x, y), L = hAt(x - 1), R_ = hAt(x + 1), l = L >= 0 ? (L + hc) / 2 : isSolidId(grid.get(x - 1, y)) ? hc : hc * 0.55, r = R_ >= 0 ? (R_ + hc) / 2 : isSolidId(grid.get(x + 1, y)) ? hc : hc * 0.55;
     for (let i = 0; i < 8; i++) { // superficie por columnas, con olas que siguen de un bloque a otro
       const t = (i + 0.5) / 8, wx = x + t, h0 = t < 0.5 ? lerp(l, hc, t * 2) : lerp(hc, r, t * 2 - 1);
       const wv = water ? Math.sin(wx * 2.6 + rt * 2.6) * 0.9 + Math.sin(wx * 5.1 - rt * 3.4) * 0.5 : Math.sin(wx * 2.1 + rt * 1.3) * 0.9 + Math.sin(wx * 4.3 - rt * 0.9) * 0.6;
-      const h = clamp(Math.round(h0 * 16 + wv), 1, 16), cx = X + i * 2 * u, cy = Y + S - h * u;
+      const h = clamp(Math.round(h0 * 16 + wv * (water ? Math.min(1, h0 * 2) : 1)), 1, 16), cx = X + i * 2 * u, cy = Y + S - h * u;
       ctx.globalAlpha = alpha; ctx.drawImage(sh, sx + i * 2, sy + 16 - h, 2, h, cx, cy, 2 * u, h * u);
       ctx.fillStyle = water ? '#d8f7ff' : '#fff6c0'; ctx.fillRect(cx, cy, 2 * u, u);
       ctx.globalAlpha = alpha * 0.6; ctx.fillStyle = water ? '#6cc8ec' : '#ffb63c'; ctx.fillRect(cx, cy + u, 2 * u, Math.min(h - 1, 2) * u);

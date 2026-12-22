@@ -37,7 +37,7 @@
     BAT_FROM_M: 330, BAT_TO_M: 1150, MAX_BATS: 8, BAT_SPEED: 3.4,
     GHOST_SPEED: 1.25, GHOST_LIFE: 15,
     MAX_SPARKS: 40,
-    WATER_TICK: 0.16, WATER_FULL: 8, SPRING_UNITS: 32, WATER_REACH: 22, WATER_SLOW_LV: 3, WATER_SLOW: 0.5, AIR_BUBBLES: 8, AIR_SEC: 1, AIR_REFILL: 4, DROWN_EVERY: 2, WATER_DRY: 0.012, // solo se secan los charcos de 1 o 2 unidades
+    WATER_TICK: 0.16, WATER_FULL: 8, WATER_SPREAD: 5, WATER_REACH: 22, WATER_SLOW_LV: 3, WATER_SLOW: 0.5, AIR_BUBBLES: 8, AIR_SEC: 1, AIR_REFILL: 4, DROWN_EVERY: 2,
     SPORE_TIME: 6, PUFF_SWELL: 0.9, PUFF_R: 2.4,
     TOPO_FROM_M: 40, TOPO_COMING: 3, TOPO_FLEE: 6.2, TOPO_LIFE: 11,
     STEP: 1 / 30,         // subpaso máximo de simulación
@@ -296,7 +296,6 @@
       relics: {},                  // "x,y" -> {id, name} de las reliquias sin recoger
       usedRelics: {},
       lost: lost || null,          // casilla del robot perdido de esta bajada
-      springs: [],                 // paredes rotas de las que sigue saliendo agua
       swell: {},                   // "x,y" -> {tx, ty, t} vainas de esporas a punto de reventar
       shaking: {},                 // "x,y" -> {tx, ty, t} rocas sueltas a punto de caer (Render: temblar)
       explosions: [],              // explosiones en cadena pendientes
@@ -571,7 +570,6 @@
   const waterAt = (w, x, y) => (getTile(w, x, y) === T.WATER ? w.lv[y][x] : 0); // unidades de agua: 8 = bloque lleno
 
   function openSpring(run, tx, ty) {
-    run.world.springs.push({ x: tx, y: ty, left: K.SPRING_UNITS });
     setTile(run.world, tx, ty, T.WATER, K.WATER_FULL);
     emit('flood', { tx, ty });
   }
@@ -874,19 +872,13 @@
   }
 
   // Agua: cada bloque guarda de 1 a 8 unidades que se MUEVEN (caen, se reparten a los lados), nunca se crean.
-  // Solo entra agua nueva por una pared rota, y solo se pierde al enfriar lava, en un campamento o al secarse un charco.
+  // Una pared de agua rota es exactamente un bloque (8). Solo se pierde al enfriar lava o al llegar a un campamento.
   function updateWater(run, dt) {
     const w = run.world, r = run.robot, FULL = K.WATER_FULL;
     if ((run._waterT -= dt) > 0) return;
     run._waterT = K.WATER_TICK;
     const put = (x, y, n) => setTile(w, x, y, n > 0 ? T.WATER : T.AIR, n);
     const open = id => id === T.AIR || id === T.WATER;
-    for (let i = w.springs.length - 1; i >= 0; i--) {
-      const s = w.springs[i], id = getTile(w, s.x, s.y);
-      if (s.left <= 0 || !open(id)) { w.springs.splice(i, 1); continue; }
-      const lv = waterAt(w, s.x, s.y), n = Math.min(4, s.left, FULL - lv);
-      if (n > 0) { put(s.x, s.y, lv + n); s.left -= n; }
-    }
     const lo = Math.max(0, r.ty - K.SIM_ROWS), hi = Math.min(w.rowsGenerated - 2, r.ty + K.SIM_ROWS);
     for (let y = hi; y >= lo; y--) {
       const row = w.rows[y], lvr = w.lv[y], under = w.rows[y + 1], flip = Math.random() < 0.5, camp = campZone(y);
@@ -908,17 +900,16 @@
           for (const d of [s, -s]) {
             if (lv <= 0 || !open(row[x + d])) continue;
             const nl = waterAt(w, x + d, y);
-            if (lv - nl >= 2 || (nl === 0 && open(under[x + d]))) { const mv = Math.max(1, Math.floor((lv - nl) / 4)); put(x + d, y, nl + mv); lv -= mv; continue; }
+            if ((lv - nl >= 2 && (nl > 0 || lv >= K.WATER_SPREAD)) || (nl === 0 && open(under[x + d]))) { const mv = Math.max(1, Math.floor((lv - nl) / 4)); put(x + d, y, nl + mv); lv -= mv; continue; }
             if (lv - nl !== 1 || nl === 0) continue; // casi parejo: busca más allá un hueco, para que la superficie quede plana
             for (let k = 2; k <= K.WATER_REACH; k++) {
               const X = x + d * k; if (!open(row[X])) break;
               const n = waterAt(w, X, y);
-              if (n <= lv - 2) { put(X, y, n + 1); lv--; break; }
+              if (n <= lv - 2 && (n > 0 || lv >= K.WATER_SPREAD)) { put(X, y, n + 1); lv--; break; }
               if (n === 0) break;
             }
           }
         }
-        if (lv > 0 && lv <= 2 && !open(under[x]) && Math.random() < K.WATER_DRY) lv--;
         put(x, y, lv);
       }
     }
