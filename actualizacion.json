@@ -1,8 +1,8 @@
 {
-  "version": 5,
+  "version": 6,
   "shell": 1,
-  "commit": "94080b7eb4bcc438e593d6c3f746b656b6042ff3",
-  "notes": "Versión 2.0.3: el agua ya no se multiplica, cada bloque guarda 8 unidades que solo se mueven",
+  "commit": "195482d4e11faeefc3336194ab060498648ecb2d",
+  "notes": "Versión 2.0.4: cantidades de agua exactas, lo que se ve es lo que hay",
   "files": {
     "css/base.css": {
       "size": 401,
@@ -33,8 +33,8 @@
       "sha256": "2e45670962859c778f7ae5fc98cf19b498efc5c06b0a7af1af184afbe2fe4f1c"
     },
     "js/render.js": {
-      "size": 144802,
-      "sha256": "ce64889b34947bca99d5653f20e2d7669b1ac369475dcac35fb383a3f9bd758c"
+      "size": 145798,
+      "sha256": "91b35552054038e2a6d0979b7c3bd6e4ba8357ed99ab1e0da2b443c415b77d09"
     },
     "js/ui.js": {
       "size": 109815,
@@ -42,11 +42,11 @@
     },
     "js/version.js": {
       "size": 155,
-      "sha256": "27c71621b41681ff4a68a96148b8ae12b2daea9e74e13df633817f95107cc447"
+      "sha256": "c04dccf3624acf69a539b5c6bca6c16c854f03c3983371a1e509b1913dfb6cac"
     },
     "js/world.js": {
-      "size": 54937,
-      "sha256": "3824be67a6cf4eb072033c75a51c892f64feb9d4550c5e780f9faee6fb199c94"
+      "size": 54379,
+      "sha256": "d326597d4ef5db3254f433b2591a50f3ef086dba22258dbaea3aae7ebbe29eac"
     }
   }
 }
