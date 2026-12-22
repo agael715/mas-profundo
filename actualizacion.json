@@ -1,8 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "shell": 1,
-  "commit": "5e5b6d4b0bb01be8561a4b0e634e24894cb12ed9",
-  "notes": "Primera versión con actualizaciones automáticas",
+  "commit": "4f1a5a321b3408564306116cb57ecb1cd861b339",
+  "notes": "Consejo sobre las actualizaciones automáticas",
   "files": {
     "css/base.css": {
       "size": 401,
@@ -33,12 +33,12 @@
       "sha256": "f15185314c5c41c456a8beb82896baca612e371b8905d043d22bc9fd5cdfb43f"
     },
     "js/ui.js": {
-      "size": 109932,
-      "sha256": "41e3057ac1d572f69857846994365652569be8e50ff49f10af6628c0304d3ebe"
+      "size": 110016,
+      "sha256": "c0f9cbef818655f590f0a9ecba235d0ef77440bb6ef2efdfe42da5dd4379a5ea"
     },
     "js/version.js": {
       "size": 83,
-      "sha256": "43480f8c1f83c925dc0a3e75c0b9b19b26b5d84b3031070ab39c713390f15579"
+      "sha256": "a167cd480152f22e512f3ba6242be2c7acd3e4a6c1c5bbe19c5c520e14bcad22"
     },
     "js/world.js": {
       "size": 42631,
