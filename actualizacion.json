@@ -1,8 +1,8 @@
 {
-  "version": 6,
+  "version": 7,
   "shell": 1,
-  "commit": "195482d4e11faeefc3336194ab060498648ecb2d",
-  "notes": "Versión 2.0.4: cantidades de agua exactas, lo que se ve es lo que hay",
+  "commit": "4f150adc8229bf13e7f6ce0dbe62cbc95e63b474",
+  "notes": "Versión 2.1: más difícil abajo, guardianes, temblores, presión y muchos estilos nuevos",
   "files": {
     "css/base.css": {
       "size": 401,
@@ -13,40 +13,40 @@
       "sha256": "5202853a89658ec62fb1b26c8ce25f08bf91c329816b6e2bb1b56ec72d2e9329"
     },
     "css/style.css": {
-      "size": 51612,
-      "sha256": "f57a6f2c30b2fc202549debd56f5481d729bd380fa8ca4562d2d5804adf7affa"
+      "size": 52098,
+      "sha256": "93a8b7154d006cc78de1fe715fbfb07897435ade3e96a87476af73ed79c9d449"
     },
     "index.html": {
       "size": 727,
       "sha256": "3d1ae3a24087631f83b997da1ee9d99d55e44bdd75c894031c793d3a3f122c07"
     },
     "js/audio.js": {
-      "size": 41890,
-      "sha256": "c607216feb26e63219fd6a2eb934edf9d3d202cdda25e37f1d20310b3319fd0b"
+      "size": 43045,
+      "sha256": "ee2def7fec806618c1f883e39101d33f119d18cf4ad5ee0b9c75c40d0731b6b2"
     },
     "js/core.js": {
       "size": 5925,
       "sha256": "ec248c6bd3b1710dd146979e484461aad6e62313c2a5a92551e6da86672c4bfc"
     },
     "js/data.js": {
-      "size": 20270,
-      "sha256": "2e45670962859c778f7ae5fc98cf19b498efc5c06b0a7af1af184afbe2fe4f1c"
+      "size": 29102,
+      "sha256": "a16c38f0f7c452cd3f4a2edae0bc9e14e758b13cf54d9acd491794007aed4611"
     },
     "js/render.js": {
-      "size": 145798,
-      "sha256": "91b35552054038e2a6d0979b7c3bd6e4ba8357ed99ab1e0da2b443c415b77d09"
+      "size": 167224,
+      "sha256": "bcec44d30fdc443bd16cf6790511dccbc9eed1bb19e335f3ef639f7506e3a18e"
     },
     "js/ui.js": {
-      "size": 109815,
-      "sha256": "52b4b6692eaebce68b92b3d22adf12ecc9adeedbf74ac2051ca8a150197bb684"
+      "size": 113286,
+      "sha256": "60937731ac39aa7d95a3699d6fde2fc6fcdcc9c312cdacf22d27cb9f4b410499"
     },
     "js/version.js": {
-      "size": 155,
-      "sha256": "c04dccf3624acf69a539b5c6bca6c16c854f03c3983371a1e509b1913dfb6cac"
+      "size": 153,
+      "sha256": "f313fac3c2eb3bdf77aca619272903eb8dc03f2e914cacccb48a563c89dac8b4"
     },
     "js/world.js": {
-      "size": 54379,
-      "sha256": "d326597d4ef5db3254f433b2591a50f3ef086dba22258dbaea3aae7ebbe29eac"
+      "size": 61521,
+      "sha256": "55f62dd018210dc45c4d7412091df3425cb44bdd159c473a3dab93dc544de651"
     }
   }
 }
