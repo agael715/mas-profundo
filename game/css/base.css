@@ -1,0 +1,6 @@
+/* base.css — reglas mínimas del motor. El estilo visual completo va en style.css (rol Interfaz). */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #07060a; user-select: none; }
+#game { position: fixed; inset: 0; display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#ui > * { pointer-events: auto; }
