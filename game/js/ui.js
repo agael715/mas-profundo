@@ -163,16 +163,6 @@
       ctx.fillRect(s.x * W, s.y * H * 0.65, s.s, s.s);
     }
   }
-  function ridge(ctx, W, H, baseY, amp, f, seed, color, off) {
-    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, H);
-    for (let x = -10; x <= W + 10; x += 6) {
-      const u = x + off;
-      const n = Math.sin(u * f + seed) * 0.5 + Math.sin(u * f * 2.31 + seed * 1.7) * 0.28 + Math.abs(Math.sin(u * f * 4.7 + seed * 3.1)) * 0.22;
-      ctx.lineTo(x, baseY - amp * (0.45 + 0.55 * n));
-    }
-    ctx.lineTo(W + 10, H); ctx.closePath(); ctx.fill();
-  }
-
   // =====================================================================
   //  DOM principal
   // =====================================================================
@@ -190,7 +180,7 @@
         <button class="btn btn-big btn-play" id="ti-play">JUGAR</button>
         <div class="ti-rec" id="ti-rec"></div>
         <div class="ti-hint">Pulsa <kbd>Enter</kbd> para empezar</div>
-        <div class="ti-ver">versión ${G.VERSION || 1}</div>
+        <div class="ti-ver">versión ${G.VERSION_NAME || G.VERSION || 1}</div>
       </div>`);
     title.id = 'scr-title';
     root.appendChild(title);
@@ -832,7 +822,7 @@
   //  ESCENA: TÍTULO
   // =====================================================================
   const title = (function () {
-    let gems = [], embers = [], t0 = 0;
+    let gems = [], embers = [], t0 = 0, back = null;
     function setup() {
       const r = rng(12345); gems = [];
       const oreKeys = Object.keys(D().ORES);
@@ -871,42 +861,19 @@
         const sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, H * 0.35);
         sg.addColorStop(0, 'rgba(255,220,150,.9)'); sg.addColorStop(0.15, 'rgba(255,170,90,.5)'); sg.addColorStop(1, 'rgba(255,120,60,0)');
         ctx.fillStyle = sg; ctx.fillRect(0, 0, W, gy);
-        ctx.fillStyle = '#ffe2a0'; ctx.beginPath(); ctx.arc(sunX, sunY, H * 0.06, 0, 7); ctx.fill();
-        const off = t * 6;
-        ridge(ctx, W, gy + 2, gy - H * 0.02, H * 0.28, 0.0042, 1.3, '#3b2348', off * 0.2);
-        ridge(ctx, W, gy + 2, gy, H * 0.2, 0.0065, 4.1, '#2a1838', off * 0.45);
-        ridge(ctx, W, gy + 2, gy, H * 0.11, 0.011, 7.7, '#1b0f26', off * 0.8);
-        const layers = [
-          ['#5b3a22', '#3c2414'], ['#6e6a70', '#454249'], ['#2b2e44', '#1a1c2c'],
-          ['#3a2a63', '#22173f'], ['#5a4a2c', '#33291a'], ['#6a1c0e', '#2c0703'],
-        ];
-        const lh = (H - gy) / layers.length;
-        for (let i = 0; i < layers.length; i++) {
-          const y0 = gy + i * lh;
-          const g = ctx.createLinearGradient(0, y0, 0, y0 + lh);
-          g.addColorStop(0, layers[i][0]); g.addColorStop(1, layers[i][1]);
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.moveTo(0, y0 + Math.sin(i) * 4);
-          for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, y0 + Math.sin(x * 0.01 + i * 2) * 5);
-          ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+        const u = Math.max(2, Math.round(H / 330)), key = W + 'x' + H + '@' + G.DPR;
+        G.Render.pxDisc(ctx, sunX, sunY, H * 0.07, u, '#ffd98a'); G.Render.pxDisc(ctx, sunX, sunY, H * 0.056, u, '#fff0c0');
+        if (!back || back.key !== key) { // paisaje y capas de la mina, pintados una sola vez
+          const c = document.createElement('canvas'); c.width = Math.ceil(W * G.DPR); c.height = Math.ceil(H * G.DPR);
+          const x = c.getContext('2d'); x.setTransform(G.DPR, 0, 0, G.DPR, 0, 0);
+          G.Render.paintTown(x, W, H, gy, u, 0.5, [0.06, 0.2, 0.34, 0.68, 0.82, 0.96], true); back = { key, c };
         }
-        ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1;
-        const bs = Math.max(24, Math.round(H / 26));
-        for (let y = gy + bs; y < H; y += bs) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-        for (let y = gy, row = 0; y < H; y += bs, row++) for (let x = (row % 2) * bs / 2; x < W; x += bs) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + bs); ctx.stroke(); }
-        const lg = ctx.createLinearGradient(0, H - lh * 0.5, 0, H);
-        lg.addColorStop(0, 'rgba(255,90,30,0)'); lg.addColorStop(1, `rgba(255,110,30,${0.45 + 0.1 * Math.sin(t * 2)})`);
-        ctx.fillStyle = lg; ctx.fillRect(0, H - lh * 0.5, W, lh * 0.5);
-        for (const gm of gems) {
-          const o = D().ORES[gm.k];
-          const x = gm.x * W, y = gy + 14 + gm.y * (H - gy - 20);
-          const tw = 0.55 + 0.45 * Math.sin(t * 2.5 + gm.p);
-          ctx.save(); ctx.translate(x, y); ctx.rotate(gm.p);
-          if (o.glow) { ctx.shadowColor = o.glow; ctx.shadowBlur = 10 * tw; }
-          ctx.fillStyle = o.color; ctx.globalAlpha = 0.6 + 0.4 * tw;
-          ctx.beginPath(); ctx.moveTo(0, -gm.s); ctx.lineTo(gm.s * 0.8, 0); ctx.lineTo(0, gm.s); ctx.lineTo(-gm.s * 0.8, 0); ctx.closePath(); ctx.fill();
-          ctx.restore();
-          if (tw > 0.97 && o.glow) { ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, y - gm.s * 1.6, 2, gm.s * 3.2); ctx.fillRect(x - gm.s * 1.6, y - 1, gm.s * 3.2, 2); }
+        ctx.drawImage(back.c, 0, 0, W, H);
+        const bs = 16 * u;
+        for (const gm of gems) { // destellos
+          const tw = Math.sin(t * 1.6 + gm.p * 3); if (tw < 0.86) continue;
+          const x = Math.round(gm.x * W / u) * u, y = Math.round((gy + 20 + gm.y * (H - gy - 30)) / u) * u, n = tw > 0.95 ? 2 : 1;
+          ctx.fillStyle = D().ORES[gm.k].glow || '#ffffff'; ctx.fillRect(x - n * u, y, (2 * n + 1) * u, u); ctx.fillRect(x, y - n * u, u, (2 * n + 1) * u); ctx.fillStyle = '#fff'; ctx.fillRect(x, y, u, u);
         }
         const sx = W * 0.5, sw = Math.max(26, bs);
         const shaftBottom = gy + (H - gy) * (0.45 + 0.05 * Math.sin(t * 0.5));
@@ -916,8 +883,6 @@
         const rl = ctx.createRadialGradient(sx, shaftBottom - sw * 0.4, 0, sx, shaftBottom - sw * 0.4, sw * 3);
         rl.addColorStop(0, 'rgba(255,230,150,.25)'); rl.addColorStop(1, 'rgba(255,230,150,0)');
         ctx.fillStyle = rl; ctx.fillRect(sx - sw * 3, shaftBottom - sw * 3.4, sw * 6, sw * 6);
-        ctx.fillStyle = '#2f7a3a'; ctx.fillRect(0, gy - 3, sx - sw / 2, 7); ctx.fillRect(sx + sw / 2, gy - 3, W, 7);
-        ctx.fillStyle = '#48a654'; for (let x = 0; x < W; x += 5) if (Math.abs(x - sx) > sw / 2) ctx.fillRect(x, gy - 5 - ((x * 7) % 4), 2, 4);
         ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(sx - sw, gy); ctx.lineTo(sx, gy - H * 0.08); ctx.lineTo(sx + sw, gy); ctx.stroke();
         ctx.save(); ctx.translate(sx, gy - H * 0.08); ctx.rotate(t * 2);
@@ -947,13 +912,7 @@
 
     function initClouds() {
       const r = rng(99); clouds = [];
-      for (let i = 0; i < 7; i++) clouds.push({ x: r(), y: 0.06 + r() * 0.3, s: 0.6 + r() * 0.9, v: 0.004 + r() * 0.008 });
-    }
-    function cloud(ctx, x, y, s, col) {
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(x, y, 22 * s, 0, 7); ctx.arc(x + 26 * s, y - 10 * s, 28 * s, 0, 7); ctx.arc(x + 56 * s, y, 24 * s, 0, 7); ctx.arc(x + 28 * s, y + 8 * s, 22 * s, 0, 7);
-      ctx.fill();
+      for (let i = 0; i < 6; i++) clouds.push({ x: i / 6 * 1.3 - 0.2 + r() * 0.1, y: 0.08 + r() * 0.3, s: 0.6 + r() * 0.9, v: 0.004 + r() * 0.008 });
     }
     function lamp(ctx, x, gy, s, night, t) {
       ctx.fillStyle = '#1d1a18'; ctx.fillRect(x - 2 * s, gy - 60 * s, 4 * s, 60 * s);
@@ -987,26 +946,36 @@
         for (let xx = x + (r % 2) * bh; xx < x + w; xx += bh * 2) { ctx.beginPath(); ctx.moveTo(xx, yy - bh); ctx.lineTo(xx, yy); ctx.stroke(); }
       }
     }
+    const PF = '"Profundo", "Segoe UI", system-ui';
     function nameplate(ctx, x, y, text, hov, s) {
-      ctx.font = `800 ${Math.round(13 * s)}px "Segoe UI", system-ui, sans-serif`;
-      const w = ctx.measureText(text).width + 24 * s, h = 22 * s;
-      const g = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
-      g.addColorStop(0, hov ? '#ffe09a' : '#d9a84a'); g.addColorStop(1, hov ? '#c98a2a' : '#8a5a1a');
-      ctx.fillStyle = g; rr(ctx, x - w / 2, y - h / 2, w, h, 5 * s); ctx.fill();
-      ctx.strokeStyle = '#3a240c'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#2a1606'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(text, x, y + 1);
-      for (const sx of [-1, 1]) { ctx.fillStyle = '#5a3a12'; ctx.beginPath(); ctx.arc(x + sx * (w / 2 - 6 * s), y, 2 * s, 0, 7); ctx.fill(); }
+      const fs_ = s >= 0.8 ? 20 : 10;
+      ctx.font = `800 ${fs_}px ${PF}`;
+      const w = ctx.measureText(text).width + 26, h = fs_ + 14;
+      G.Render.woodSign(ctx, x - w / 2, y - h / 2, w, h, 2);
+      if (hov) { ctx.fillStyle = 'rgba(255,220,130,.3)'; ctx.fillRect(Math.round(x - w / 2), Math.round(y - h / 2), Math.round(w), h); }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#2a1608'; ctx.fillText(text, Math.round(x) + 2, Math.round(y) + 3);
+      ctx.fillStyle = hov ? '#ffffff' : '#ffe9b0'; ctx.fillText(text, Math.round(x), Math.round(y) + 1);
+    }
+    // volumen: luz por la izquierda, sombra a la derecha y bajo el alero, y hierba al pie
+    function depth(ctx, x, y, w, h) {
+      const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(255,236,190,.2)'); g.addColorStop(0.45, 'rgba(255,236,190,0)'); g.addColorStop(1, 'rgba(24,8,40,.42)');
+      ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(20,8,30,.34)'; ctx.fillRect(x, y, w, h * 0.07);
+      for (let i = 0; i < 16; i++) { const k = (Math.sin(i * 12.9 + x) + 1) / 2; ctx.fillStyle = k < 0.5 ? '#4f9a3f' : '#7cc850'; ctx.fillRect(x + w * (i / 16), y + h - h * (0.03 + k * 0.05), w * 0.045, h * 0.1); }
+    }
+    function tiles(ctx, x0, x1, xa, xb, y0, y1, c1, c2, c3) { // tejado de hileras entre la cumbrera (xa..xb) y el alero (x0..x1)
+      const n = 8; for (let i = 0; i < n; i++) {
+        const k = i / n, k2 = (i + 1) / n, l = lerp(xa, x0, k2), r = lerp(xb, x1, k2), y = lerp(y0, y1, k), hh = (y1 - y0) / n + 0.6;
+        ctx.fillStyle = i % 2 ? c1 : c2; ctx.fillRect(l, y, r - l, hh); ctx.fillStyle = c3; ctx.fillRect(l, y + hh * 0.72, r - l, hh * 0.28);
+        for (let x = l + (i % 2) * 6; x < r; x += 12) ctx.fillRect(x, y, 2.5, hh);
+        ctx.fillStyle = 'rgba(255,230,190,.16)'; ctx.fillRect(l, y, (r - l) * 0.4, hh * 0.6);
+      }
     }
     function notifDot(ctx, x, y, s, t) {
-      const b = Math.sin(t * 5) * 3 * s;
-      ctx.save(); ctx.translate(x, y + b);
-      ctx.shadowColor = '#ff2a2a'; ctx.shadowBlur = 14;
-      ctx.fillStyle = '#ff3434'; ctx.beginPath(); ctx.arc(0, 0, 11 * s, 0, 7); ctx.fill();
-      ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * s; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(15 * s)}px "Segoe UI", system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('!', 0, 1);
-      ctx.restore();
+      x = Math.round(x); y = Math.round(y + Math.round(Math.sin(t * 5) * 2) * 2); const r = (a, b, p, q, c) => { ctx.fillStyle = c; ctx.fillRect(x + a * 2, y + b * 2, p * 2, q * 2); };
+      r(-6, -8, 12, 16, '#1a0f0a'); r(-7, -7, 14, 14, '#1a0f0a'); r(-5, -7, 10, 14, '#e8403a'); r(-6, -6, 12, 12, '#e8403a'); r(-5, -6, 10, 1, '#ff9a84'); r(-5, 5, 10, 1, '#8f1c20');
+      r(-1, -4, 2, 5, '#fff'); r(-1, 2, 2, 2, '#fff');
     }
 
     function drawHerreria(ctx, x, gy, w, h, night, t) {
@@ -1016,8 +985,7 @@
       chimneys.push([L + w * 0.78, gy - h * 1.22, 1.4]);
       bricks(ctx, L, gy - h * 0.72, w, h * 0.72, '#6e6159', '#514640');
       ctx.fillStyle = '#3a2a22'; ctx.beginPath(); ctx.moveTo(L - w * 0.06, gy - h * 0.7); ctx.lineTo(x - w * 0.1, gy - h * 1.05); ctx.lineTo(L + w * 1.06, gy - h * 0.7); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#24170f'; ctx.lineWidth = 2;
-      for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(L - w * 0.06 + i * w * 0.2, gy - h * 0.7); ctx.lineTo(x - w * 0.1, gy - h * 1.05); ctx.stroke(); }
+      tiles(ctx, L - w * 0.06, L + w * 1.06, x - w * 0.14, x - w * 0.06, gy - h * 1.05, gy - h * 0.7, '#54606e', '#66727f', '#363f4b');
       const fx = L + w * 0.12, fw = w * 0.46, fy = gy - h * 0.5;
       ctx.fillStyle = '#1a0e08'; rr(ctx, fx, fy, fw, h * 0.5, 4); ctx.fill();
       const fl = 0.7 + 0.3 * Math.sin(t * 13) * Math.sin(t * 7.3);
@@ -1030,7 +998,8 @@
       windowRect(ctx, L + w * 0.68, gy - h * 0.5, w * 0.2, h * 0.2, night, t, 1);
       ctx.strokeStyle = '#222'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L + w * 1.02, gy - h * 0.62); ctx.lineTo(L + w * 1.14, gy - h * 0.62); ctx.stroke();
       ctx.fillStyle = '#7a5a2a'; rr(ctx, L + w * 1.04, gy - h * 0.6, w * 0.16, w * 0.14, 3); ctx.fill();
-      ctx.font = `${Math.round(w * 0.1)}px "Segoe UI Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⚒', L + w * 1.12, gy - h * 0.6 + w * 0.075);
+      { const q = w * 0.016, ix = L + w * 1.12, iy = gy - h * 0.6 + w * 0.02; ctx.fillStyle = '#4a2c12'; ctx.fillRect(ix - q * 0.6, iy + q * 2, q * 1.4, q * 5); ctx.fillStyle = '#d6dde8'; ctx.fillRect(ix - q * 3, iy, q * 6, q * 2.4); }
+      depth(ctx, L, gy - h * 0.7, w, h * 0.7);
     }
     function drawBanco(ctx, x, gy, w, h, night, t, lvl) {
       const L = x - w / 2;
@@ -1039,7 +1008,7 @@
       ctx.fillStyle = '#e8e0cf'; ctx.beginPath(); ctx.moveTo(L - w * 0.06, gy - h * 0.72); ctx.lineTo(x, gy - h * 1.02); ctx.lineTo(L + w * 1.06, gy - h * 0.72); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#9d927c'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#c9a23a'; ctx.beginPath(); ctx.arc(x, gy - h * 0.82, h * 0.08, 0, 7); ctx.fill();
-      ctx.fillStyle = '#5a4008'; ctx.font = `900 ${Math.round(h * 0.11)}px "Segoe UI", system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', x, gy - h * 0.815);
+      ctx.fillStyle = '#5a4008'; ctx.font = `900 ${Math.round(h * 0.11)}px "Profundo", "Segoe UI", system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', x, gy - h * 0.815);
       for (let i = 0; i < 4; i++) {
         const cx = L + w * (0.1 + i * 0.26);
         const cg = ctx.createLinearGradient(cx, 0, cx + w * 0.1, 0);
@@ -1051,6 +1020,7 @@
       ctx.fillStyle = '#c9a23a'; ctx.fillRect(x - 1, gy - h * 0.3, 3, 3);
       windowRect(ctx, L + w * 0.2, gy - h * 0.5, w * 0.1, h * 0.14, night, t, 2);
       windowRect(ctx, L + w * 0.7, gy - h * 0.5, w * 0.1, h * 0.14, night, t, 3);
+      depth(ctx, L, gy - h * 0.72, w, h * 0.72);
       if (lvl > 0 && G.state.bank.stored >= 1) {
         const n = Math.min(6, 1 + lvl);
         for (let i = 0; i < n; i++) {
@@ -1078,6 +1048,7 @@
         ctx.fillStyle = cg; ctx.fillRect(cx, gy - h * 0.72, w * 0.08, h * 0.65);
       }
       ctx.fillStyle = '#2d2219'; rr(ctx, x - w * 0.08, gy - h * 0.38, w * 0.16, h * 0.31, 6); ctx.fill();
+      depth(ctx, L, gy - h * 0.78, w, h * 0.78);
       const rc = (G.state.relics || []).length;
       for (let i = 0; i < 2; i++) {
         const wx = L + w * (i ? 0.7 : 0.17), wy = gy - h * 0.52;
@@ -1095,8 +1066,7 @@
       ctx.strokeRect(L, gy - h * 0.78, w, h * 0.4);
       ctx.beginPath(); ctx.moveTo(L, gy - h * 0.78); ctx.lineTo(L + w * 0.25, gy - h * 0.38); ctx.moveTo(L + w * 0.5, gy - h * 0.78); ctx.lineTo(L + w * 0.5, gy - h * 0.38); ctx.moveTo(L + w, gy - h * 0.78); ctx.lineTo(L + w * 0.75, gy - h * 0.38); ctx.stroke();
       ctx.fillStyle = '#7a2e22'; ctx.beginPath(); ctx.moveTo(L - w * 0.08, gy - h * 0.76); ctx.lineTo(L + w * 0.1, gy - h * 1.04); ctx.lineTo(L + w * 0.9, gy - h * 1.04); ctx.lineTo(L + w * 1.08, gy - h * 0.76); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#5a1e16'; ctx.lineWidth = 1.5;
-      for (let yy = 1; yy < 4; yy++) { const y = gy - h * (0.76 + yy * 0.07); ctx.beginPath(); ctx.moveTo(L - w * 0.08 + yy * w * 0.045, y); ctx.lineTo(L + w * 1.08 - yy * w * 0.045, y); ctx.stroke(); }
+      tiles(ctx, L - w * 0.08, L + w * 1.08, L + w * 0.1, L + w * 0.9, gy - h * 1.04, gy - h * 0.76, '#9a3a2c', '#b54a36', '#6a2219');
       windowRect(ctx, L + w * 0.1, gy - h * 0.7, w * 0.15, h * 0.18, night, t, 6);
       windowRect(ctx, L + w * 0.75, gy - h * 0.7, w * 0.15, h * 0.18, night, t, 7);
       windowRect(ctx, L + w * 0.08, gy - h * 0.3, w * 0.2, h * 0.16, Math.max(night, 0.5), t, 8);
@@ -1108,10 +1078,11 @@
       ctx.save(); ctx.translate(L + w * 1.02, gy - h * 0.66); ctx.rotate(sw);
       ctx.strokeStyle = '#222'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-6, 8); ctx.moveTo(6, 0); ctx.lineTo(6, 8); ctx.stroke();
       ctx.fillStyle = '#7a5a2a'; rr(ctx, -w * 0.09, 8, w * 0.18, w * 0.14, 3); ctx.fill();
-      ctx.font = `${Math.round(w * 0.1)}px "Segoe UI Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🍺', 0, 8 + w * 0.07);
+      { const q = w * 0.016; ctx.fillStyle = '#ffc93a'; ctx.fillRect(-q * 2.5, 8 + q * 2.4, q * 4.4, q * 4.6); ctx.fillStyle = '#fff8e0'; ctx.fillRect(-q * 3, 8 + q * 1.2, q * 5.4, q * 1.8); ctx.fillRect(q * 2, 8 + q * 3.6, q * 1.4, q * 2.4); }
       ctx.restore();
+      depth(ctx, L, gy - h * 0.76, w, h * 0.76);
     }
-    function drawLot(ctx, x, gy, w, h, night, t, cost, can) {
+    function drawLot(ctx, x, gy, w, h, t) {
       const L = x - w / 2;
       ctx.fillStyle = '#5a4a3a'; ctx.fillRect(L, gy - h * 0.06, w, h * 0.06);
       ctx.strokeStyle = '#a07040'; ctx.lineWidth = 3;
@@ -1128,13 +1099,13 @@
         ctx.fillStyle = '#e8b830'; ctx.fillRect(bx, by, w * 0.13, h * 0.08);
         ctx.fillStyle = '#222'; ctx.fillRect(bx + w * 0.04, by, w * 0.03, h * 0.08);
       }
-      const sx = x, sy = gy - h * 0.48;
-      ctx.fillStyle = '#5a3a1a'; ctx.fillRect(sx - 2, sy, 4, h * 0.36);
-      ctx.fillStyle = can ? '#2e7d32' : '#3a2a1a'; rr(ctx, sx - w * 0.36, sy - h * 0.2, w * 0.72, h * 0.24, 5); ctx.fill();
-      ctx.strokeStyle = can ? '#9effa2' : '#c9a23a'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#fff3d0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `800 ${Math.round(w * 0.075)}px "Segoe UI", system-ui`; ctx.fillText('Construir', sx, sy - h * 0.13);
-      ctx.fillStyle = can ? '#b6ffb0' : '#ffd23f'; ctx.font = `900 ${Math.round(w * 0.09)}px "Segoe UI", system-ui`; ctx.fillText(fmt$(cost), sx, sy - h * 0.04);
+    }
+    function lotSign(ctx, x, gy, w, h, cost, can) {
+      const fs_ = w > 112 ? 20 : 10, bw = Math.max(w * 0.8, fs_ * 5.8), bh = fs_ * 2 + 18, top = gy - h * 0.72;
+      G.Render.woodSign(ctx, x - bw / 2, top, bw, bh, 2, gy - top - h * 0.12);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${fs_}px ${PF}`;
+      const put = (s, y, c) => { ctx.fillStyle = '#2a1608'; ctx.fillText(s, Math.round(x) + 2, Math.round(y) + 2); ctx.fillStyle = c; ctx.fillText(s, Math.round(x), Math.round(y)); };
+      put('Construir', top + 8 + fs_ * 0.55, '#fff3d0'); put(fmt$(cost), top + 11 + fs_ * 1.6, can ? '#a8f08a' : '#ffd23f');
     }
     function drawMineHead(ctx, x, gy, w, h, t) {
       ctx.fillStyle = '#0a0705'; ctx.beginPath(); ctx.moveTo(x - w * 0.22, gy); ctx.lineTo(x + w * 0.22, gy); ctx.lineTo(x + w * 0.18, G.H); ctx.lineTo(x - w * 0.18, G.H); ctx.closePath(); ctx.fill();
@@ -1164,21 +1135,11 @@
       const blink = Math.sin(t * 4) > 0;
       ctx.fillStyle = blink ? '#ff4040' : '#601010'; ctx.shadowColor = '#ff4040'; ctx.shadowBlur = blink ? 16 : 0;
       ctx.beginPath(); ctx.arc(x, top - rw - 8, 5, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-      drawRobot(ctx, x - w * 0.62, gy, Math.max(0.9, w / 150), { dir: 1 });
     }
-    function drawHouse(ctx, x, gy, s, col, roof, night, t, seed) {
-      const w = 60 * s, h = 46 * s;
-      ctx.fillStyle = col; ctx.fillRect(x - w / 2, gy - h, w, h);
-      ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(x - w * 0.6, gy - h); ctx.lineTo(x, gy - h - 28 * s); ctx.lineTo(x + w * 0.6, gy - h); ctx.fill();
-      ctx.fillStyle = '#3a2e28'; ctx.fillRect(x + w * 0.18, gy - h - 26 * s, 8 * s, 16 * s);
-      chimneys.push([x + w * 0.18 + 4 * s, gy - h - 26 * s, 0.5 * s]);
-      windowRect(ctx, x - w * 0.32, gy - h * 0.7, 12 * s, 12 * s, night, t, seed);
-      ctx.fillStyle = '#3a2416'; ctx.fillRect(x + w * 0.08, gy - h * 0.55, 13 * s, h * 0.55);
-    }
-
     // Fondo estático del pueblo (cielo, sol/luna, montañas) pintado una vez y reutilizado.
     // Se rehace al cambiar el tamaño de la ventana o cada 5 minutos de reloj real.
-    let bgCache = null, frozen = false;
+    let bgCache = null, frozen = false, pxCv = null, pctx = null;
+    const pixelOf = H => Math.max(2, Math.round(H / 330));
     function townBg(W, H, gy, hr, night) {
       const key = `${W}x${H}@${G.DPR}#${Math.floor(hr * 12)}`;
       if (bgCache && bgCache.key === key) return bgCache;
@@ -1197,19 +1158,15 @@
         const px = W * (0.05 + 0.9 * dayK), py = gy - Math.sin(clamp(dayK, 0, 1) * Math.PI) * H * 0.55 + 20;
         const g = sx.createRadialGradient(px, py, 0, px, py, 120); g.addColorStop(0, 'rgba(255,240,190,.9)'); g.addColorStop(1, 'rgba(255,200,120,0)');
         sx.fillStyle = g; sx.fillRect(px - 120, py - 120, 240, 240);
-        sx.fillStyle = '#fff3c4'; sx.beginPath(); sx.arc(px, py, 26, 0, 7); sx.fill();
+        G.Render.pxDisc(sx, px, py, 30, 3, '#ffe08a'); G.Render.pxDisc(sx, px, py, 24, 3, '#fff6cc');
       } else {
         const nk = ((hr + 24 - 19) % 24) / 11;
         const mx = W * (0.05 + 0.9 * clamp(nk, 0, 1)), my = gy - Math.sin(clamp(nk, 0, 1) * Math.PI) * H * 0.5 + 20;
-        sx.fillStyle = '#f2efe0'; sx.shadowColor = '#fff'; sx.shadowBlur = 25; sx.beginPath(); sx.arc(mx, my, 20, 0, 7); sx.fill(); sx.shadowBlur = 0;
-        sx.fillStyle = c1; sx.beginPath(); sx.arc(mx + 8, my - 5, 17, 0, 7); sx.fill();
+        G.Render.pxDisc(sx, mx, my, 24, 3, '#f2efe0'); G.Render.pxDisc(sx, mx - 6, my + 3, 6, 3, '#cfcadb'); G.Render.pxDisc(sx, mx + 9, my - 6, 4, 3, '#cfcadb'); G.Render.pxDisc(sx, mx + 6, my + 10, 4, 3, '#cfcadb');
       }
       const [land, lx] = mk();
-      const dark = (a, b) => mixColor(a, b, night * 0.85);
-      ridge(lx, W, gy + 2, gy - H * 0.05, H * 0.3, 0.0038, 2.2, dark('#7d8fb5', '#1c2140'), 0);
-      ridge(lx, W, gy + 2, gy - H * 0.02, H * 0.2, 0.006, 5.4, dark('#5f7a8a', '#151a30'), 0);
-      ridge(lx, W, gy + 2, gy, H * 0.1, 0.012, 9.1, dark('#4e6a45', '#0f1a14'), 0);
-      bgCache = { key, sky, land };
+      const chims = G.Render.paintTown(lx, W, H, gy, pixelOf(H), night, [0.205, 0.405, 0.6, 0.795, 0.995]);
+      bgCache = { key, sky, land, chims, clouds: G.Render.townClouds(night) };
       return bgCache;
     }
 
@@ -1285,7 +1242,7 @@
         for (let i = sparks.length - 1; i >= 0; i--) if (sparks[i].l <= 0) sparks.splice(i, 1);
         if (sparks.length > 80) sparks.splice(0, sparks.length - 80);
         for (const c of chimneys) if (Math.random() < dt * 5 * c[2]) smoke.push({ x: c[0], y: c[1], vx: (Math.random() - 0.3) * 6, vy: -14 - Math.random() * 10, r: 4 * c[2] + 2, l: 1 });
-        for (const c of clouds) { c.x += c.v * dt; if (c.x > 1.15) c.x = -0.25; }
+        for (const c of clouds) { c.x += c.v * dt; if (c.x > 1.05) c.x = -0.35; }
       },
       draw(ctx) {
         // Con un panel abierto el pueblo queda congelado detrás: no se redibuja (ahorra mucho rendimiento).
@@ -1298,34 +1255,25 @@
         const bg = townBg(W, H, gy, hr, night);
         ctx.drawImage(bg.sky, 0, 0, W, H);
         drawStars(ctx, W, H, night, t);
-        const cloudCol = night > 0.5 ? 'rgba(60,64,100,.55)' : `rgba(255,${235 - night * 60 | 0},${225 - night * 80 | 0},.8)`;
-        for (const c of clouds) cloud(ctx, c.x * W, c.y * H, c.s * (W / 1400 + 0.4), cloudCol);
+        const u = pixelOf(H);
+        ctx.imageSmoothingEnabled = false;
+        clouds.forEach((c, i) => { const cv = bg.clouds[i % bg.clouds.length], k = u * (0.7 + c.s * 0.45); ctx.drawImage(cv, Math.round(c.x * W), Math.round(c.y * H), Math.round(96 * k), Math.round(34 * k)); });
         ctx.drawImage(bg.land, 0, 0, W, H);
-        const hs = L.s * 0.75;
-        const houses = [[0.2, '#b08a6a', '#6a3a2a'], [0.41, '#c0a080', '#5a3a4a'], [0.6, '#a07a5a', '#4a3a2a'], [0.8, '#b89878', '#6a2a2a'], [0.99, '#a08870', '#4a4a3a']];
-        houses.forEach((hh, i) => drawHouse(ctx, W * hh[0], gy - 6, hs, mixColor(hh[1], '#2a2630', night * 0.6), mixColor(hh[2], '#1a1418', night * 0.6), night, t, i + 10));
-        const gg = ctx.createLinearGradient(0, gy, 0, H);
-        gg.addColorStop(0, '#5a3e26'); gg.addColorStop(0.3, '#4a3020'); gg.addColorStop(1, '#22140c');
-        ctx.fillStyle = gg; ctx.fillRect(0, gy, W, H - gy);
-        ctx.fillStyle = mixColor('#4c9a4a', '#1f3a22', night * 0.7); ctx.fillRect(0, gy - 4, W, 10);
-        ctx.fillStyle = mixColor('#8a7a62', '#3a3228', night * 0.6); ctx.fillRect(0, gy + 6, W, 16);
-        ctx.fillStyle = 'rgba(0,0,0,.15)'; for (let x = 0; x < W; x += 22) ctx.fillRect(x, gy + 6, 1, 16);
-        const r = rng(5);
-        for (let i = 0; i < 40; i++) {
-          const ox = r() * W, oy = gy + 30 + r() * (H - gy - 30), k = ['coal', 'copper', 'iron', 'silver', 'gold'][Math.floor(r() * 5)];
-          const o = D().ORES[k]; ctx.fillStyle = o.color; ctx.globalAlpha = 0.55 + 0.3 * Math.sin(t * 2 + i);
-          ctx.fillRect(ox, oy, 4, 3); ctx.fillRect(ox + 3, oy + 2, 3, 3); ctx.globalAlpha = 1;
-        }
-        for (const fx of [0.2, 0.4, 0.6, 0.8]) lamp(ctx, W * fx, gy + 4, L.s, night, t);
+        for (const c of bg.chims) chimneys.push(c);
+        // los edificios se pintan en pequeño y se amplían sin suavizar: mismo pixel art que la mina
+        const pw = Math.ceil(W / u), ph = Math.ceil(H / u), over = [];
+        if (!pxCv) { pxCv = document.createElement('canvas'); pctx = pxCv.getContext('2d'); }
+        if (pxCv.width !== pw || pxCv.height !== ph) { pxCv.width = pw; pxCv.height = ph; }
+        pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.clearRect(0, 0, pw, ph); pctx.setTransform(1 / u, 0, 0, 1 / u, 0, 0);
+        for (const fx of [0.2, 0.4, 0.6, 0.8]) lamp(pctx, W * fx, gy + 4, L.s, night, t);
 
         const flags = flagsCache;
         const b = G.state.buildings;
         const drawB = (key, fn) => {
           const x = L[key], hov = hover === key;
-          ctx.save();
-          fn(x);
-          ctx.restore();
+          pctx.save(); fn(x); pctx.restore();
           rects[key] = { x: x - L.bw * 0.6, y: gy - L.bh * 1.25, w: L.bw * 1.2, h: L.bh * 1.25 };
+          over.push(() => {
           if (hov) {
             ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,.12)';
             rr(ctx, rects[key].x, rects[key].y, rects[key].w, rects[key].h, 10); ctx.fill(); ctx.restore();
@@ -1334,17 +1282,20 @@
           }
           nameplate(ctx, x, gy + 32 * L.s + 6, NAMES[key], hov, Math.max(0.85, L.s));
           if (flags[key]) notifDot(ctx, x + L.bw * 0.45, gy - L.bh * 1.15, Math.max(0.8, L.s), t);
+          });
         };
         const bc = D().BUILDINGS.banco.costs[0], mc = D().BUILDINGS.museo.buildCost;
-        drawB('herreria', x => drawHerreria(ctx, x, gy, L.bw, L.bh, night, t));
-        drawB('banco', x => b.banco ? drawBanco(ctx, x, gy, L.bw, L.bh, night, t, b.banco) : drawLot(ctx, x, gy, L.bw, L.bh, night, t, bc, G.state.money >= bc));
-        drawB('museo', x => b.museo ? drawMuseo(ctx, x, gy, L.bw, L.bh, night, t) : drawLot(ctx, x, gy, L.bw, L.bh, night, t, mc, G.state.money >= mc));
-        drawB('taberna', x => drawTaberna(ctx, x, gy, L.bw, L.bh, night, t));
+        const lot = (x, cost) => { drawLot(pctx, x, gy, L.bw, L.bh, t); over.push(() => lotSign(ctx, x, gy, L.bw, L.bh, cost, G.state.money >= cost)); };
+        drawB('herreria', x => drawHerreria(pctx, x, gy, L.bw, L.bh, night, t));
+        drawB('banco', x => b.banco ? drawBanco(pctx, x, gy, L.bw, L.bh, night, t, b.banco) : lot(x, bc));
+        drawB('museo', x => b.museo ? drawMuseo(pctx, x, gy, L.bw, L.bh, night, t) : lot(x, mc));
+        drawB('taberna', x => drawTaberna(pctx, x, gy, L.bw, L.bh, night, t));
         {
           const x = L.mina, hov = hover === 'mina';
-          ctx.save();
-          drawMineHead(ctx, x, gy, L.bw, L.bh, t);
-          ctx.restore();
+          pctx.save(); drawMineHead(pctx, x, gy, L.bw, L.bh, t); pctx.restore();
+          ctx.imageSmoothingEnabled = false; ctx.drawImage(pxCv, 0, 0, pw * u, ph * u); ctx.imageSmoothingEnabled = true;
+          drawRobot(ctx, x - L.bw * 0.62, gy + 4, Math.max(0.9, L.bw / 150), { dir: 1 });
+          for (const f of over) f();
           rects.mina = { x: x - L.bw * 0.45, y: gy - L.bh * 1.6, w: L.bw * 0.9, h: L.bh * 1.6 };
           if (hov) {
             ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,.12)';
@@ -1358,7 +1309,7 @@
         for (const s of smoke) {
           const a = clamp(s.l, 0, 1) * 0.35;
           ctx.fillStyle = night > 0.5 ? `rgba(120,120,140,${a})` : `rgba(230,230,235,${a})`;
-          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
+          G.Render.pxPuff(ctx, s.x, s.y, s.r);
         }
         if (night > 0) { ctx.fillStyle = `rgba(10,14,40,${night * 0.28})`; ctx.fillRect(0, 0, W, H); }
         const fi = clamp(1 - (G.time - t0) * 2.5, 0, 1);
@@ -1387,6 +1338,11 @@
     'El imán atrae minerales cercanos, incluso a través de la roca.',
     'Con el turbo cavas el triple de rápido y sin gastar batería.',
     'Los murciélagos duermen en el techo de las cuevas. Si te ven, corre.',
+    'Si un cofre parpadea, no lo abras: muerde.',
+    'Las paredes húmedas esconden agua. Te frena, pero convierte la lava en roca.',
+    'Las vainas moradas se hinchan si te quedas cerca. ¡Pasa rápido!',
+    'El topo ladrón se para a descansar: ese es el momento de atraparlo.',
+    'Rescata robots perdidos para conseguir piezas nuevas para el tuyo.',
     'Pulsa «Mi robot» en el pueblo para cambiarle el estilo.',
     'El juego se actualiza solo al abrirlo con internet. Tu partida no se pierde.',
   ];
@@ -1516,6 +1472,8 @@
         const extra = [];
         info.newRelics.forEach(n => extra.push(`<div class="rs-badge relic">🏺 ¡Reliquia para el museo! <b>${esc(n)}</b>${G.state.buildings.museo ? '' : ' <span class="dim">(construye el Museo para el bono)</span>'}</div>`));
         info.done.forEach(d => extra.push(`<div class="rs-badge mis">📜 ¡Misión completada! ${d} — cóbrala en la Taberna</div>`));
+        if (S.stats && S.stats.lostBot) extra.push('<div class="rs-badge look">🤖 ¡Robot perdido rescatado! <b>Ya está en casa</b></div>');
+        if (S.stats && S.stats.lostBotGone) extra.push('<div class="rs-badge mis">🤖 El robot perdido se quedó en la mina… otro día será</div>');
         if (info.looks.length) {
           const nm = info.looks.map(k => { const [c, id] = k.split(':'); return D().LOOK[c].items[id].name; });
           extra.push(`<div class="rs-badge look">🎨 ¡Nuevo para tu robot! <b>${nm.slice(0, 5).join(', ')}${nm.length > 5 ? ` y ${nm.length - 5} más` : ''}</b></div>`);
@@ -1743,8 +1701,8 @@
     if (last.val !== val) { if (last.val != null && val > last.val) bumpEl('hud-value'); last.val = val; $h('hud-value').textContent = fmt$(val); }
     const ev = G.state.elevators || 0;
     if (last.ev !== ev) { last.ev = ev; $h('hud-elev').innerHTML = ev ? `🚡 ×${ev} <span>ascensor${ev > 1 ? 'es' : ''}</span>` : '<span class="dim">Sin ascensor</span>'; }
-    const fx = run.fx || {}, fk = Math.ceil(fx.magnet || 0) + '|' + Math.ceil(fx.boost || 0);
-    if (last.fk !== fk) { last.fk = fk; $h('hud-fx').innerHTML = (fx.magnet > 0 ? `<b class="fx-m">🧲 ${Math.ceil(fx.magnet)}s</b>` : '') + (fx.boost > 0 ? `<b class="fx-b">🚀 ${Math.ceil(fx.boost)}s</b>` : ''); }
+    const fx = run.fx || {}, fk = [fx.magnet, fx.boost, fx.spore].map(v => Math.ceil(v || 0)).join('|') + '|' + !!run.lostBot;
+    if (last.fk !== fk) { last.fk = fk; $h('hud-fx').innerHTML = (fx.magnet > 0 ? `<b class="fx-m">🧲 ${Math.ceil(fx.magnet)}s</b>` : '') + (fx.boost > 0 ? `<b class="fx-b">🚀 ${Math.ceil(fx.boost)}s</b>` : '') + (fx.spore > 0 ? `<b class="fx-s">⇄ ${Math.ceil(fx.spore)}s</b>` : '') + (run.lostBot ? '<b class="fx-l">🤖 a salvo contigo</b>' : ''); }
     if (helpTimer > 0) { helpTimer -= G.paused ? 0 : dt; if (helpTimer <= 0) $h('hud-help').classList.add('hidden'); }
   };
 
@@ -1778,7 +1736,7 @@
     });
     G.on('cargo:full', () => { if (!throttled('full', 2.5)) alertMsg('🎒 ¡Mochila llena! Vuelve a vender (<kbd>Espacio</kbd>)', 'warn', 2400); });
     G.on('battery:low', () => alertMsg('🪫 Batería baja', 'warn', 2400));
-    G.on('battery:danger', () => banner('<small>¡PELIGRO!</small>VUELVE YA — <kbd>ESPACIO</kbd>', 'danger', 2600));
+    G.on('battery:danger', () => banner('<small>¡PELIGRO!</small>¡VUELVE YA!<kbd>ESPACIO</kbd>', 'danger', 2600));
     G.on('depth:record', d => {
       banner(`<small>¡NUEVO RÉCORD!</small>${Math.round(d.depthM)} m`, 'record', 2600);
       bumpEl('hud-rec', 'bump');
@@ -1801,11 +1759,19 @@
     G.on('magnet', () => feed('🧲 <span>Imán</span> <b>atrae minerales</b>', 'cell'));
     G.on('boost', () => feed('🚀 <span>Turbo</span> <b>cavas ×3 sin gastar batería</b>', 'cell'));
     G.on('ghost', () => { if (!throttled('ghost', 20)) alertMsg('👻 Un espectro atraviesa la roca… ¡aléjate!', 'warn', 2400); });
+    G.on('flood', () => { if (!throttled('flood', 12)) alertMsg('💧 ¡Se rompió la pared! El agua te frena, pero apaga la lava', 'warn', 2600); });
+    G.on('spore', d => { if (d.hit) alertMsg('🍄 ¡Esporas! Izquierda y derecha están al revés', 'warn', 2600); });
+    G.on('topo', () => alertMsg('🐾 Algo escarba cerca… viene por tu carga', 'warn', 2200));
+    G.on('topo:steal', d => alertMsg(`🐾 ¡Un topo te robó <b>${oreName(d.ore)}</b>! ¡Atrápalo!`, 'warn', 3000));
+    G.on('topo:caught', d => feed(`🐾 <span>Topo atrapado: ${oreName(d.ore)}</span> <b>+${fmt$(d.prize)}</b>`, 'cell'));
+    G.on('topo:gone', () => feed('🐾 <span>El topo se escapó</span>', 'cell'));
+    G.on('lostbot:near', d => { const h = Math.abs(d.dx) < 2 ? '' : d.dx < 0 ? 'a la izquierda' : 'a la derecha', v = Math.abs(d.dy) < 2 ? '' : d.dy < 0 ? 'arriba' : 'abajo'; banner(`<small>SEÑAL DE AUXILIO</small>🤖 Robot perdido<small>${[v, h].filter(Boolean).join(' y ') || 'muy cerca'} — busca la luz verde</small>`, 'biome', 3600); });
+    G.on('lostbot', () => banner('<small>¡ROBOT ENCONTRADO!</small>🤖 Llévalo a la superficie', 'record', 2800));
     G.on('heart', () => { banner('<small>¡LO LOGRASTE!</small>💗 EL CORAZÓN DEL MUNDO<small>Ahora… súbelo a la superficie</small>', 'legend', 5200); flashHud('flash-gold'); });
     G.on('hurt', d => {
       bumpEl('hud-hearts', 'hit');
       flashHud('flash-red');
-      const src = { lava: '🔥 ¡Lava!', gas: '☁ ¡Gas!', rock: '🪨 ¡Roca!', worm: '🐛 ¡Mordisco!', bat: '🦇 ¡Murciélago!', ghost: '👻 ¡Espectro!', fall: '¡Caída!' }[d && d.source] || '¡Golpe!';
+      const src = { lava: '🔥 ¡Lava!', gas: '☁ ¡Gas!', rock: '🪨 ¡Roca!', worm: '🐛 ¡Mordisco!', bat: '🦇 ¡Murciélago!', ghost: '👻 ¡Espectro!', mimic: '📦 ¡El cofre muerde!', fall: '¡Caída!' }[d && d.source] || '¡Golpe!';
       pop(`${src} -${(d && d.amount) || 1} ❤`, 'hurt', { life: 1200 });
     });
     G.on('rescue', () => banner('<small>¡RESCATE!</small>🚡 El ascensor salvó tu carga', 'record', 2600));

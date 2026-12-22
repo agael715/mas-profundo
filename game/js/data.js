@@ -33,6 +33,7 @@
     COAL: 20, COPPER: 21, IRON: 22, SILVER: 23, GOLD: 24, EMERALD: 25, RUBY: 26, DIAMOND: 27, RELIC: 28,
     OPAL: 29, SAPPHIRE: 30, SPORE: 31, DARK: 32, STAR: 33, HEART: 34,
     KIT: 40, MAGNET: 41, BOOST: 42,
+    WATER: 43, AQUIFER: 44, PUFF: 45, MIMIC: 46, LOSTBOT: 47,
   };
   const T = D.T;
   D.TILES = {};
@@ -61,6 +62,11 @@
   def(T.KIT,        { key: 'kit', name: 'Kit de reparación', hardness: 0.6, color: '#ff6a7a', pickup: 'kit' });
   def(T.MAGNET,     { key: 'magnet', name: 'Imán antiguo', hardness: 0.6, color: '#ff4a4a', pickup: 'magnet' });
   def(T.BOOST,      { key: 'boost', name: 'Turbo', hardness: 0.6, color: '#ffb43a', pickup: 'boost' });
+  def(T.WATER,      { key: 'water', name: 'Agua', solid: false, hardness: 0, color: '#3aa0e0' });
+  def(T.AQUIFER,    { key: 'aquifer', name: 'Pared húmeda', hardness: 1.2, color: '#4f8fb0', hazard: 'water' });
+  def(T.PUFF,       { key: 'puff', name: 'Vaina de esporas', hardness: 0.6, color: '#c77dff', hazard: 'spore' });
+  def(T.MIMIC,      { key: 'mimic', name: 'Cofre', hardness: 1, color: '#c8902e', hazard: 'mimic' });
+  def(T.LOSTBOT,    { key: 'lostbot', name: 'Robot perdido', hardness: 0.6, color: '#7dff8a' });
 
   // ---- Minerales ----
   // minM = profundidad mínima (m), weight = peso en la mochila, value = precio base de venta
@@ -111,6 +117,7 @@
   // ---- Diseño del robot: nada se compra, se desbloquea jugando ----
   // colores: [luz, base, sombra]
   const depth = m => ({ ok: s => s.bestDepth >= m, how: `Llega a ${m} m` });
+  const rescue = n => ({ ok: s => ((s.stats && s.stats.lostBots) || 0) >= n, how: n === 1 ? 'Rescata un robot perdido' : `Rescata ${n} robots perdidos` });
   D.LOOK = {
     color: { name: 'Color', items: {
       amarillo: { name: 'Amarillo', c: ['#ffd66b', '#e9a92a', '#b3731a'] },
@@ -123,12 +130,14 @@
       oro:      Object.assign({ name: 'Oro', c: ['#fff6b8', '#f5c62e', '#b07a0a'] }, depth(500)),
       magma:    Object.assign({ name: 'Magma', c: ['#ffc23a', '#d9380e', '#4a1008'] }, depth(700)),
       hielo:    Object.assign({ name: 'Hielo', c: ['#f0fcff', '#86d4f0', '#3a86b4'] }, depth(900)),
+      chatarra: Object.assign({ name: 'Chatarra', c: ['#e0a070', '#a8623a', '#5e3220'] }, rescue(2)),
       galaxia:  Object.assign({ name: 'Galaxia', c: ['#c08aff', '#4a2a9a', '#1e1048'] }, depth(1400)),
     } },
     patron: { name: 'Pintura', items: {
       seguridad: { name: 'Seguridad' }, liso: { name: 'Liso' }, rayas: { name: 'Rayas' }, cuadros: { name: 'Cuadros' },
       llamas:   { name: 'Llamas', ok: s => (s.stats.safeReturns || 0) >= 5, how: 'Vuelve con carga 5 veces' },
       estrellas:{ name: 'Estrellas', ok: s => (s.stats.chests || 0) >= 15, how: 'Abre 15 cofres' },
+      parches:  Object.assign({ name: 'Parches' }, rescue(3)),
     } },
     ojos: { name: 'Ojos', items: {
       cian: { name: 'Cian', c: '#5ff0ff' }, verde: { name: 'Verde', c: '#7dff8a' }, ambar: { name: 'Ámbar', c: '#ffc23a' },
@@ -142,6 +151,7 @@
       corona:  { name: 'Corona', ok: s => (s.relics || []).length >= 3, how: 'Encuentra 3 reliquias' },
       cuernos: Object.assign({ name: 'Cuernos' }, depth(700)),
       seta:    Object.assign({ name: 'Seta' }, depth(1150)),
+      antena:  Object.assign({ name: 'Antena' }, rescue(1)),
       halo:    { name: 'Halo', ok: s => !!(s.discovered && s.discovered.heart), how: 'Rescata el Corazón del Mundo' },
     } },
     cable: { name: 'Cable', items: {
@@ -157,6 +167,7 @@
     polar:    { name: 'Polar',    look: { color: 'hielo', patron: 'liso', ojos: 'cian', gorro: 'polar', cable: 'neon' } },
     rey:      { name: 'Rey',      look: { color: 'oro', patron: 'estrellas', ojos: 'rosa', gorro: 'corona', cable: 'arcoiris' } },
     diablo:   { name: 'Diablo',   look: { color: 'magma', patron: 'llamas', ojos: 'ambar', gorro: 'cuernos', cable: 'rojo' } },
+    rescatado:{ name: 'Rescatado', look: { color: 'chatarra', patron: 'parches', ojos: 'verde', gorro: 'antena', cable: 'neon' } },
     cosmico:  { name: 'Cósmico',  look: { color: 'galaxia', patron: 'estrellas', ojos: 'blanco', gorro: 'halo', cable: 'arcoiris' } },
   };
   D.lookOk = (state, cat, id) => { const it = D.LOOK[cat].items[id]; return !!it && (!it.ok || it.ok(state)); };
@@ -205,6 +216,12 @@
     'En el Vacío las paredes no te protegen.',
     'Dicen que a 2000 m algo late. Como un corazón.',
     'Los cofres antiguos a veces guardan fortunas. A veces, polvo.',
+    'Si un cofre te parpadea… no es un cofre.',
+    'Hay paredes que gotean. Detrás, el agua espera.',
+    'La lava teme al agua: se vuelve piedra.',
+    'Las vainas moradas del bosque marean: izquierda es derecha.',
+    'Un topo anda robando minerales. Corre más lento que tú.',
+    'Allá abajo hay robots perdidos pidiendo ayuda. Sigue su luz verde.',
   ];
 
   D.DAILY_STREAK_REWARDS = [50, 80, 120, 180, 260, 380, 1000]; // día 1..7 (luego repite el 7)
@@ -252,7 +269,7 @@
       discovered: {},       // ore key -> true (para el "catálogo")
       bank: { stored: 0, lastTick: Date.now() },
       daily: { lastDay: null, streak: 0, missions: [], claimedStreakToday: false },
-      stats: { ores: 0, chests: 0, safeReturns: 0, lostCargo: 0 },
+      stats: { ores: 0, chests: 0, safeReturns: 0, lostCargo: 0, lostBots: 0 },
       settings: { volume: 0.7, music: 0.5 },
       lastSeen: Date.now(),
     };

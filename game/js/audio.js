@@ -818,6 +818,18 @@
     on('kit', d => SFX.cell(d));
     on('magnet', d => SFX.cell(d));
     on('boost', d => SFX.cell(d));
+    on('flood', () => { const t = ctx.currentTime; noise({ t, dur: 1.3, vol: 0.2, type: 'lowpass', f: 2400, f2: 350 }); noise({ t: t + 0.1, dur: 1.6, vol: 0.08, type: 'bandpass', f: 900, f2: 400, q: 2 }); });
+    on('splash', d => { if (!gate('splash', 0.25, 2, 0.4)) return; const t = ctx.currentTime; noise({ t, dur: 0.3, vol: d.enter ? 0.11 : 0.05, type: 'bandpass', f: 1300, f2: 500, q: 1.2 }); tone({ t: t + 0.04, f: 420, f2: 760, dur: 0.12, type: 'sine', vol: 0.04 }); });
+    on('steam', () => { if (gate('steam', 0.12, 3, 0.7)) noise({ t: ctx.currentTime, dur: 0.7, vol: 0.09, type: 'highpass', f: 2600, f2: 5200 }); });
+    on('puff', () => { if (gate('puff', 0.4, 2, 0.5)) tone({ t: ctx.currentTime, f: 160, f2: 420, dur: 0.8, type: 'triangle', vol: 0.04 }); });
+    on('spore', d => { const t = ctx.currentTime; noise({ t, dur: 0.45, vol: 0.12, type: 'lowpass', f: 1400, f2: 300 }); if (d.hit) for (let i = 0; i < 4; i++) tone({ t: t + 0.1 + i * 0.13, f: i % 2 ? 520 : 390, f2: i % 2 ? 390 : 520, dur: 0.16, type: 'sine', vol: 0.05, echo: 0.3 }); });
+    on('mimic', () => { const t = ctx.currentTime; tone({ t, f: 130, f2: 60, dur: 0.35, type: 'sawtooth', vol: 0.1, filter: { type: 'lowpass', f: 900 } }); for (const k of [0.12, 0.24]) noise({ t: t + k, dur: 0.05, vol: 0.18, type: 'highpass', f: 1800 }); });
+    on('topo', () => { const t = ctx.currentTime; for (let i = 0; i < 6; i++) noise({ t: t + i * 0.11, dur: 0.07, vol: 0.09, type: 'lowpass', f: 700, f2: 300 }); });
+    on('topo:steal', () => { const t = ctx.currentTime; for (let i = 0; i < 4; i++) tone({ t: t + i * 0.07, f: 700 + i * 160, f2: 900 + i * 160, dur: 0.06, type: 'square', vol: 0.03 }); });
+    on('topo:caught', d => { SFX.chest({ rarity: 'raro' }); });
+    on('topo:gone', () => tone({ t: ctx.currentTime, f: 500, f2: 200, dur: 0.4, type: 'triangle', vol: 0.05 }));
+    on('lostbot:near', () => { const t = ctx.currentTime; for (let i = 0; i < 3; i++) tone({ t: t + i * 0.22, f: 1320, dur: 0.1, type: 'sine', vol: 0.06, echo: 0.4 }); });
+    on('lostbot', d => SFX.milestone(d));
     on('camp', d => { if (d.start) { const b = D().BIOMES[d.idx - 1]; if (b) setBiome(b.key, false); } else SFX.milestone(d); });
     on('bat', () => { const t = ctx.currentTime; for (let i = 0; i < 3; i++) tone({ t: t + i * 0.07, f: 2600, f2: 1700, dur: 0.05, type: 'square', vol: 0.02 }); });
     on('ghost', () => tone({ t: ctx.currentTime, f: 330, f2: 180, dur: 1.6, a: 0.5, type: 'sine', vol: 0.07, rev: 0.8, echo: 0.4 }));
