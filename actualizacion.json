@@ -1,48 +1,52 @@
 {
-  "version": 2,
+  "version": 3,
   "shell": 1,
-  "commit": "4f1a5a321b3408564306116cb57ecb1cd861b339",
-  "notes": "Consejo sobre las actualizaciones automáticas",
+  "commit": "8fc845d809a174dec0f9cc1657e9ffa436360d17",
+  "notes": "Versión 2.0.1: agua subterránea, esporas, cofre mimo, topo ladrón, robot perdido y todo el juego en píxeles",
   "files": {
     "css/base.css": {
       "size": 401,
       "sha256": "ee2b3298bb4c3b17bf7a05f15c9b5373339cef54bb0544f23781653870c35860"
     },
+    "css/fuente.css": {
+      "size": 31351,
+      "sha256": "5202853a89658ec62fb1b26c8ce25f08bf91c329816b6e2bb1b56ec72d2e9329"
+    },
     "css/style.css": {
-      "size": 45970,
-      "sha256": "a2f3f2f47cbc1e672abaefce6258b6e96f0eb8f8b9bc4476530ba62125fbe30b"
+      "size": 51612,
+      "sha256": "f57a6f2c30b2fc202549debd56f5481d729bd380fa8ca4562d2d5804adf7affa"
     },
     "index.html": {
-      "size": 679,
-      "sha256": "08c0f8667ea04ec777041ab3ee92900bb2f9b86a2c38b6bbba088a1eebea7132"
+      "size": 727,
+      "sha256": "3d1ae3a24087631f83b997da1ee9d99d55e44bdd75c894031c793d3a3f122c07"
     },
     "js/audio.js": {
-      "size": 39650,
-      "sha256": "0db3ac3cd6ab3c5ed99399ccb5c4fe0ff23d45b56c4cf2fdce3096fd65f314cb"
+      "size": 41719,
+      "sha256": "83fa28f258a7636711a57a827d1d1015c6c85820f6e1c63c7c1f36dc89c6e0b5"
     },
     "js/core.js": {
       "size": 5925,
       "sha256": "ec248c6bd3b1710dd146979e484461aad6e62313c2a5a92551e6da86672c4bfc"
     },
     "js/data.js": {
-      "size": 18796,
-      "sha256": "a510be777e2afb7187ff8cbaf6f85ca1dc808d3f2abfd3a59da4a6acbb36fc8c"
+      "size": 20270,
+      "sha256": "2e45670962859c778f7ae5fc98cf19b498efc5c06b0a7af1af184afbe2fe4f1c"
     },
     "js/render.js": {
-      "size": 111820,
-      "sha256": "f15185314c5c41c456a8beb82896baca612e371b8905d043d22bc9fd5cdfb43f"
+      "size": 143574,
+      "sha256": "c79b1bb366706957982a8338d1eac4d50e13acd1b35deaa94c221efbe8def4fa"
     },
     "js/ui.js": {
-      "size": 110016,
-      "sha256": "c0f9cbef818655f590f0a9ecba235d0ef77440bb6ef2efdfe42da5dd4379a5ea"
+      "size": 109581,
+      "sha256": "947f46c97f75f72f6e3d36491a5d504952087aaaf5201dd83efa8f2460aabfc8"
     },
     "js/version.js": {
-      "size": 83,
-      "sha256": "a167cd480152f22e512f3ba6242be2c7acd3e4a6c1c5bbe19c5c520e14bcad22"
+      "size": 155,
+      "sha256": "6bf156cd1287efdc700ffc7e2b4947fe054b4937b2e1f1ba0345db7f1fae1301"
     },
     "js/world.js": {
-      "size": 42631,
-      "sha256": "f30f9e0d42ae2e489c72f2c5767f1d62c39cb5a0217f6637d184b9b0e62b3b4e"
+      "size": 53298,
+      "sha256": "0a4ccdda755ab5d1a858d7d45189b5c6f982d3757594f9e5f36555bbd7bdc151"
     }
   }
 }
