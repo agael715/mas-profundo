@@ -198,8 +198,8 @@
         <div class="t-goal-txt" id="t-goal-txt"></div>
         <div class="bar"><div class="bar-fill" id="t-goal-fill"></div></div>
       </div>
+      <div class="t-hint" id="t-hint"><kbd>←</kbd> <kbd>→</kbd> caminar · <kbd>↑</kbd> saltar · <kbd>E</kbd> entrar · <kbd>F</kbd> acariciar a Tuerca</div>
       <div class="t-bottom">
-        <div class="t-hint" id="t-hint">Haz clic en los edificios del pueblo</div>
         <div class="t-camps hidden" id="t-camps"></div>
         <button class="btn btn-dive" id="btn-dive"><span>BAJAR</span> <span class="dive-ic">⛏</span></button>
       </div>`);
@@ -919,7 +919,8 @@
   const town = (function () {
     let hover = null, rects = {}, smoke = [], chimneys = [], clouds = [], goalTimer = 0, bankTimer = 0, flagsCache = {}, t0 = 0;
     const sparks = [];
-    const NAMES = { herreria: 'Herrería', banco: 'Banco', museo: 'Museo', taberna: 'Taberna' };
+    const NAMES = { herreria: 'Herrería', banco: 'Banco', museo: 'Museo', taberna: 'Taberna', pesca: 'Lago', mercader: 'Don Topo', feria: 'Feria del Topo' };
+    const A = () => G.Afueras;
 
     function initClouds() {
       const r = rng(99); clouds = [];
@@ -1152,7 +1153,7 @@
     let bgCache = null, frozen = false, pxCv = null, pctx = null;
     const pixelOf = H => Math.max(2, Math.round(H / 330));
     function townBg(W, H, gy, hr, night) {
-      const key = `${W}x${H}@${G.DPR}#${Math.floor(hr * 12)}`;
+      const zona = A().P.zona, key = `${W}x${H}@${G.DPR}#${Math.floor(hr * 12)}z${zona}`;
       if (bgCache && bgCache.key === key) return bgCache;
       const mk = () => {
         const c = document.createElement('canvas');
@@ -1176,7 +1177,7 @@
         G.Render.pxDisc(sx, mx, my, 24, 3, '#f2efe0'); G.Render.pxDisc(sx, mx - 6, my + 3, 6, 3, '#cfcadb'); G.Render.pxDisc(sx, mx + 9, my - 6, 4, 3, '#cfcadb'); G.Render.pxDisc(sx, mx + 6, my + 10, 4, 3, '#cfcadb');
       }
       const [land, lx] = mk();
-      const chims = G.Render.paintTown(lx, W, H, gy, pixelOf(H), night, [0.205, 0.405, 0.6, 0.795, 0.995]);
+      const chims = G.Render.paintTown(lx, W, H, gy, pixelOf(H), night, zona ? [0.02, 0.365, 0.67, 0.985] : [0.205, 0.405, 0.6, 0.795, 0.995]);
       bgCache = { key, sky, land, chims, clouds: G.Render.townClouds(night) };
       return bgCache;
     }
@@ -1186,10 +1187,11 @@
       const gy = Math.round(H * 0.72);
       const bw = clamp(Math.min(W * 0.13, H * 0.22), 90, 220);
       const bh = bw * 0.95;
-      return { gy, bw, bh, s: bw / 160, herreria: W * 0.11, banco: W * 0.3, mina: W * 0.5, museo: W * 0.7, taberna: W * 0.89 };
+      return { gy, bw, bh, u: pixelOf(H), s: bw / 160, herreria: W * 0.11, banco: W * 0.3, mina: W * 0.5, museo: W * 0.7, taberna: W * 0.89 };
     }
 
     return {
+      fundido() { t0 = G.time; rects = {}; },
       enter() {
         t0 = G.time;
         G.paused = false;
@@ -1201,7 +1203,7 @@
         G.save();
         document.getElementById('t-rec').textContent = `${G.state.bestDepth} m`;
         document.getElementById('t-runs').textContent = G.state.runs;
-        startCampSelector();
+        startCampSelector(); A().entrar(layout());
         goalTimer = 0;
         if (off.add >= 1 && off.elapsed > 10 * 60 * 1000) {
           PANELS.offline.amount = G.state.bank.stored;
@@ -1237,11 +1239,15 @@
           fill.style.width = pct + '%'; box.classList.toggle('ready', ready);
         }
         hover = null;
-        if (!modalOpen()) {
-          const m = G.input.mouse;
+        if (modalOpen()) A().mini(dt);
+        else {
+          const ir = A().pasear(dt, layout(), rects), m = G.input.mouse;
+          if (ir === 'mina') return dive(); if (ir) return openPanel(ir);
           for (const k in rects) { const r = rects[k]; if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) hover = k; }
           if (m.clicked && hover) {
             if (hover === 'mina') dive();
+            else if (hover === 'ir') A().cambiar(A().P.zona ? 0 : 1);
+            else if (hover === 'perra') A().acariciar();
             else openPanel(hover);
             hover = null;
           }
@@ -1276,7 +1282,7 @@
         if (!pxCv) { pxCv = document.createElement('canvas'); pctx = pxCv.getContext('2d'); }
         if (pxCv.width !== pw || pxCv.height !== ph) { pxCv.width = pw; pxCv.height = ph; }
         pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.clearRect(0, 0, pw, ph); pctx.setTransform(1 / u, 0, 0, 1 / u, 0, 0);
-        for (const fx of [0.2, 0.4, 0.6, 0.8]) lamp(pctx, W * fx, gy + 4, L.s, night, t);
+        for (const fx of A().P.zona ? [0.37, 0.67, 0.95] : [0.2, 0.4, 0.6, 0.8]) lamp(pctx, W * fx, gy + 4, L.s, night, t);
 
         const flags = flagsCache;
         const b = G.state.buildings;
@@ -1297,6 +1303,13 @@
         };
         const bc = D().BUILDINGS.banco.costs[0], mc = D().BUILDINGS.museo.buildCost;
         const lot = (x, cost) => { drawLot(pctx, x, gy, L.bw, L.bh, t); over.push(() => lotSign(ctx, x, gy, L.bw, L.bh, cost, G.state.money >= cost)); };
+        const zona = A().P.zona;
+        if (zona) {
+          pctx.save(); A().pintarZona(pctx, L, gy, t, rects); pctx.restore();
+          for (const k in A().LUGAR) over.push(() => nameplate(ctx, rects[k].x + rects[k].w / 2, gy + 32 * L.s + (k === 'pesca' ? 14 : 6), NAMES[k], hover === k, 1));
+          ctx.imageSmoothingEnabled = false; ctx.drawImage(pxCv, 0, 0, pw * u, ph * u); ctx.imageSmoothingEnabled = true;
+          for (const f of over) f();
+        } else {
         drawB('herreria', x => drawHerreria(pctx, x, gy, L.bw, L.bh, night, t));
         drawB('banco', x => b.banco ? drawBanco(pctx, x, gy, L.bw, L.bh, night, t, b.banco) : lot(x, bc));
         drawB('museo', x => b.museo ? drawMuseo(pctx, x, gy, L.bw, L.bh, night, t) : lot(x, mc));
@@ -1305,16 +1318,23 @@
           const x = L.mina, hov = hover === 'mina';
           pctx.save(); drawMineHead(pctx, x, gy, L.bw, L.bh, t); pctx.restore();
           ctx.imageSmoothingEnabled = false; ctx.drawImage(pxCv, 0, 0, pw * u, ph * u); ctx.imageSmoothingEnabled = true;
-          drawRobot(ctx, x - L.bw * 0.62, gy + 4, Math.max(0.9, L.bw / 150), { dir: 1 });
           for (const f of over) f();
           rects.mina = { x: x - L.bw * 0.45, y: gy - L.bh * 1.6, w: L.bw * 0.9, h: L.bh * 1.6 };
           if (hov) {
             ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,.12)';
             rr(ctx, rects.mina.x, rects.mina.y, rects.mina.w, rects.mina.h, 10); ctx.fill(); ctx.restore();
           }
-          rects.robot = { x: x - L.bw * 0.62 - 34 * L.s, y: gy - 62 * L.s, w: 68 * L.s, h: 62 * L.s };
-          if (hover === 'robot') nameplate(ctx, x - L.bw * 0.62, gy - 84 * L.s, '🎨 MI ROBOT', true, Math.max(0.7, L.s * 0.8));
           nameplate(ctx, x, gy - L.bh * 1.75, '⛏ MINA', hov, Math.max(0.9, L.s));
+        }
+        }
+        A().pintarPaseo(ctx, L, gy, t, rects);
+        { // letrero para ir y volver de las Afueras, y aviso de lo que se puede abrir
+          const P = A().P, tx = zona ? '◀ Pueblo' : 'Afueras ▶', x = zona ? 84 : W - 84, y = gy - L.bh * 1.75;
+          nameplate(ctx, x, y, tx, hover === 'ir', 1); rects.ir = { x: x - 72, y: y - 20, w: 144, h: 40 };
+          if (!zona && A().avisar()) notifDot(ctx, x + 60, y - 22, 1, t);
+          if (hover === 'robot') nameplate(ctx, P.x, gy - 84 * L.s + P.y, '🎨 MI ROBOT', true, 1);
+          else if (hover === 'perra') nameplate(ctx, A().T.x, gy - 60 * L.s, 'Tuerca', true, 1);
+          else if (A().cerca() && P.y === 0) nameplate(ctx, P.x, gy - 84 * L.s, 'E · ' + (NAMES[A().cerca()] || 'Bajar'), true, 1);
         }
         for (const s of sparks) { ctx.fillStyle = `rgba(255,${180 + Math.random() * 60 | 0},80,${clamp(s.l * 1.6, 0, 1)})`; ctx.fillRect(s.x, s.y, 2, 2); }
         for (const s of smoke) {
@@ -1342,6 +1362,8 @@
     'El Radar revela minerales a través de la roca. Planea tu ruta.',
     'El Banco genera dinero incluso con el juego cerrado.',
     'Vuelve cada día a la Taberna: la racha del día 7 da $1.000.',
+    'En las Afueras hay un lago: algunas piezas del robot solo se ganan pescando.',
+    'Don Topo vende ayudas que duran una bajada. Cambia de mercancía cada día.',
     'Cada reliquia en el Museo sube un 3% el precio de TODO lo que vendes.',
     'Las bolsas de gas verde explotan. Mejor rodearlas.',
     'Con la mochila llena ya no recoges minerales: vuelve a vender.',
@@ -1823,6 +1845,7 @@
       G.scenes.title = title;
       G.scenes.town = town;
       G.scenes.results = results;
+      G.Afueras.init({ PANELS, el, fmt$, snd, toast, spend, thumb, todayKey, drawRobot, render: () => renderPanel(), fundido: () => town.fundido() });
       hookEvents();
       hookKeys();
       shownMoney = G.state ? G.state.money : 0;

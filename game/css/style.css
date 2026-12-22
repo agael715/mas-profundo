@@ -592,3 +592,16 @@ kbd { background: #f0dcb0; color: #2a1a08; box-shadow: 0 2px 0 #9a7238, 0 -2px 0
 .rb-price { font-size: 14px; color: #ff9a7a; } .rb-price.can { color: #8dff9a; }
 .rb-side .rb-opts { max-height: 44vh; overflow-y: auto; padding-right: 4px; }
 .fx-p { color: #7fc8ff; }
+/* superficie: minijuegos y mercader */
+.mini-cv { display: block; width: 100%; max-width: min(720px, 72vh); margin: 0 auto; image-rendering: pixelated; cursor: pointer; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--wood); }
+.panel-feria .mini-cv { cursor: none; }
+.panel-pesca .panel-body, .panel-feria .panel-body, .panel-mercader .panel-body { padding: 8px 10px; }
+.mini-info { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; justify-content: center; margin: 14px 0 8px; font-size: 15px; color: var(--dim); } .mini-info b { color: var(--gold); } .mini-info .btn { font-size: 15px; padding: 5px 12px; }
+.album { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.pez { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; background: #15100b; border: 2px solid #4a3420; font-size: 14px; text-align: center; } .pez canvas { width: 64px; height: 40px; image-rendering: pixelated; } .pez.falta { color: var(--dim); opacity: .7; }
+.tienda { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.oferta { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 8px; background: #15100b; border: 2px solid #4a3420; text-align: center; } .oferta.vendida { opacity: .5; }
+.of-ic { height: 72px; display: flex; align-items: center; font: 42px var(--emoji); } .of-n { font-size: 20px; color: var(--gold); } .of-d { font-size: 15px; color: var(--dim); flex: 1; } .oferta .btn { font-size: 20px; padding: 6px 16px; }
+.panel-pesca .mini-cv { max-width: min(600px, 62vh); } .panel-pesca .panel-sub, .panel-feria .panel-sub { padding-bottom: 6px; } .pez { padding: 4px 2px; } .pez canvas { width: 48px; height: 30px; }
+#t-hint { align-self: center; margin-top: 12px; }
+.hud-hearts { flex-wrap: wrap; }

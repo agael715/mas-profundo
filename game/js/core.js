@@ -91,7 +91,7 @@
 
   // Escena de mina: combina Mine (gameplay) + Render (gráficos) + HUD (interfaz)
   G.scenes.mine = {
-    enter(params) { G.paused = false; G.Mine.start(params); if (G.HUD && G.HUD.show) G.HUD.show(); },
+    enter(params) { G.paused = false; G.state.runBoosts = G.state.boosts || []; G.state.boosts = []; G.Mine.start(params); if (G.HUD && G.HUD.show) G.HUD.show(); },
     exit() { if (G.HUD && G.HUD.hide) G.HUD.hide(); },
     update(dt) {
       if (G.tapped.pause() && G.HUD && G.HUD.togglePause) G.HUD.togglePause();

@@ -138,6 +138,10 @@
   const safe = n => ({ ok: s => ((s.stats && s.stats.safeReturns) || 0) >= n, how: `Vuelve con carga ${n} veces` });
   const it = (name, extra, c) => Object.assign(c ? { name, c } : { name }, extra);
   const cost = price => ({ price });
+  // lo que se gana en la superficie
+  const fish = n => ({ ok: s => Object.keys(s.fish || {}).length >= n, how: `Pesca ${n} especies distintas en las Afueras` });
+  const moles = n => ({ ok: s => (s.moleBest || 0) >= n, how: `Haz ${n} puntos en la Feria del Topo` });
+  const pets = n => ({ ok: s => (s.pets || 0) >= n, how: `Acaricia a Tuerca ${n} veces` });
   D.LOOK = {
     color: { name: 'Color', items: {
       amarillo: { name: 'Amarillo', c: ['#ffd66b', '#e9a92a', '#b3731a'] },
@@ -158,6 +162,8 @@
       esmeralda: it('Esmeralda', relics(6), ['#b0ffd6', '#1fbf74', '#0c6238']),
       bosque:   it('Bosque', depth(1150), ['#d8ff8a', '#3f8f5a', '#143f33']),
       galaxia:  Object.assign({ name: 'Galaxia', c: ['#c08aff', '#4a2a9a', '#1e1048'] }, depth(1400)),
+      menta:    it('Menta', null, ['#dafff0', '#7adcb4', '#3a8a6c']), crema: it('Crema', null, ['#fffbe8', '#ecd8a8', '#a88c58']), vino: it('Vino', null, ['#d87a98', '#8a2a4a', '#4a1226']),
+      coral:    it('Coral', fish(3), ['#ffd0c0', '#ff7a6a', '#b03a40']), marino: it('Marino', fish(8), ['#7ab8e8', '#1f4a7a', '#0e2440']), medianoche: it('Medianoche', cost(18000), ['#6a7ad0', '#26306a', '#101634']),
       rubi:     it('Rubí', cost(12000), ['#ff9ab0', '#e0204a', '#7a0a26']),
       obsidiana: it('Obsidiana', cost(25000), ['#7a6a9a', '#231c33', '#0b0812']),
       cromo:    it('Cromo', cost(45000), ['#ffffff', '#9fb4c8', '#3d4f66']),
@@ -172,6 +178,8 @@
       runas: it('Runas', relics(8)), escarcha: it('Escarcha', depth(900)),
       parches:  Object.assign({ name: 'Parches' }, rescue(3)),
       escamas: it('Escamas', cost(18000)), tigre: it('Tigre', cost(30000)), cosmos: it('Cosmos', cost(70000)),
+      ladrillo: it('Ladrillo'), flores: it('Flores'), ajedrez: it('Damero'), huellas: it('Huellitas', pets(10)), peces: it('Peces', fish(5)), olas: it('Olas', fish(2)),
+      panal: it('Panal', cost(12000)), rayos: it('Rayos', cost(24000)), arcoiris: it('Arcoíris', cost(40000)),
     } },
     ojos: { name: 'Ojos', items: {
       cian: { name: 'Cian', c: '#5ff0ff' }, verde: { name: 'Verde', c: '#7dff8a' }, ambar: { name: 'Ámbar', c: '#ffc23a' },
@@ -183,11 +191,13 @@
       normal: it('Normal'), redonda: it('Redonda'), sueno: it('Con sueño'), decidida: it('Decidida'), chispa: it('Emocionada'),
       visor: it('Visor', depth(320)), ciclope: it('Cíclope', depth(500)), equis: it('Equis', { ok: s => ((s.stats && s.stats.lostCargo) || 0) > 0, how: 'Pierde una carga (a todos nos pasa)' }),
       corazon: it('Corazones', cost(9000)), estrella: it('Estrellas', cost(16000)), espiral: it('Digital', cost(28000)),
+      contenta: it('Contenta'), guino: it('Guiño'), gato: it('Felina', depth(180)), pixel: it('Pixelada', moles(40)), dinero: it('Signo de peso', cost(35000)),
     } },
     cara: { name: 'Cara', items: {
       nada: it('Nada'), bigote: it('Bigote'), lentes: it('Lentes'), bufanda: it('Bufanda'),
       parche: it('Parche', chests(25)), colmillos: it('Colmillos', depth(500)), payaso: it('Nariz roja', safe(15)), barba: it('Barba', depth(900)),
       sol: it('Lentes de sol', cost(8000)), monoculo: it('Monóculo', cost(20000)), mascara: it('Máscara antigua', relics(12)),
+      rubor: it('Mejillas'), bigotitos: it('Bigotes de gato'), antifaz: it('Antifaz', depth(180)), pico: it('Pico de pato', fish(4)), santa: it('Barba blanca', cost(12000)), antigas: it('Máscara antigás', cost(26000)),
     } },
     gorro: { name: 'Accesorio', items: {
       nada: { name: 'Ninguno' }, casco: { name: 'Casco minero' }, gorra: { name: 'Gorra' },
@@ -202,10 +212,12 @@
       antena:  Object.assign({ name: 'Antena' }, rescue(1)),
       halo:    { name: 'Halo', ok: s => !!(s.discovered && s.discovered.heart), how: 'Rescata el Corazón del Mundo' },
       copa: it('Sombrero de copa', cost(15000)), mago: it('Mago', cost(24000)), planta: it('Maceta', cost(10000)), fuego: it('Pelo de fuego', cost(60000)),
+      ranita: it('Ranita'), cubeta: it('Cubeta'), pescador: it('Pescador', fish(6)), topo: it('Gorro de topo', moles(75)),
+      charro: it('Sombrero charro', cost(16000)), navidad: it('Navideño', cost(9000)), calabaza: it('Calabaza', cost(14000)), pulpo: it('Pulpo', fish(10)), unicornio: it('Unicornio', cost(38000)), astronauta: it('Astronauta', cost(55000)),
     } },
     cable: { name: 'Cable', items: {
       acero: { name: 'Acero', c: '#96907a' }, rojo: { name: 'Rojo', c: '#ff5a4a' }, neon: { name: 'Neón', c: '#46e6ff' },
-      verde: it('Verde', null, '#6be36b'), rosa: it('Rosa', null, '#ff8ad0'), oro: it('Oro', depth(500), '#ffd23f'), lava: it('Lava', depth(700), '#ff7a1a'), morado: it('Morado', cost(6000), '#b06aff'), blanco: it('Plata', cost(6000), '#eef4ff'),
+      verde: it('Verde', null, '#6be36b'), rosa: it('Rosa', null, '#ff8ad0'), oro: it('Oro', depth(500), '#ffd23f'), lava: it('Lava', depth(700), '#ff7a1a'), morado: it('Morado', cost(6000), '#b06aff'), blanco: it('Plata', cost(6000), '#eef4ff'), turquesa: it('Turquesa', null, '#2bd5c0'), naranja: it('Naranja', null, '#ff9a3a'), azul: it('Azul', fish(1), '#4a8aff'),
       arcoiris: Object.assign({ name: 'Arcoíris', c: 'arcoiris' }, depth(320)),
     } },
     // [punta, estría, base]
@@ -213,6 +225,7 @@
       acero: it('Acero', null, ['#aeb5bf', '#5f6672', '#4b515c']), cobre: it('Cobre', null, ['#e09058', '#8a4a24', '#5a3a2a']), negro: it('Negro', null, ['#5a5f6c', '#22252c', '#33363f']),
       hueso: it('Hueso', depth(500), ['#f4ead0', '#b8a478', '#7a6a4a']), magma: it('Magma', depth(700), ['#ff9a2a', '#a81e08', '#4a1410']), hielo: it('Hielo', depth(900), ['#d8f6ff', '#5ab4dc', '#3a6a8a']),
       oro: it('Oro', cost(14000), ['#ffe066', '#b07a0a', '#6e4a10']), rubi: it('Rubí', cost(26000), ['#ff5a7a', '#8f0f30', '#4c1022']), esmeralda: it('Esmeralda', cost(26000), ['#5affa8', '#0f7a48', '#123f2c']),
+      madera: it('Madera', null, ['#c8894a', '#7a4422', '#4a2a14']), dulce: it('Dulce', moles(25), ['#ffffff', '#ee4a7a', '#a83a72']), coral: it('Coral', fish(7), ['#ffb0a0', '#e0505a', '#7a2436']), amatista: it('Amatista', cost(20000), ['#d8b0ff', '#6a3ab0', '#3a2060']),
       diamante: it('Diamante', cost(65000), ['#e4fdff', '#6ad4ee', '#3a7a96']),
     } },
     // [banda, relieve, rueda]
@@ -220,15 +233,18 @@
       negras: it('Negras', null, ['#22252c', '#4f5560', '#8d95a2']), rojas: it('Rojas', null, ['#5a1418', '#d93a34', '#ffb0a0']), azules: it('Azules', null, ['#14305a', '#3a7ad9', '#a8d0ff']), cafe: it('Madera', null, ['#3a2414', '#8f5a2c', '#d8a468']),
       musgo: it('Musgo', depth(1150), ['#143f2a', '#5abf5a', '#c8ff9a']), lava: it('Lava', depth(700), ['#3a0c06', '#ff7a1a', '#ffd06a']),
       oro: it('Oro', cost(12000), ['#6e4a10', '#ffd23f', '#fff2b0']), dulce: it('Dulce', cost(12000), ['#a83a72', '#ffffff', '#ffc0de']), neon: it('Neón', cost(35000), ['#0c1a2c', '#46e6ff', '#d8fbff']),
+      verdes: it('Verdes', null, ['#1f4a24', '#4fa53c', '#c8f0a8']), moradas: it('Moradas', null, ['#2a1a4a', '#7a5ac8', '#d8c8ff']), hueso: it('Hueso', depth(500), ['#5a4a34', '#d8c8a0', '#fff6e0']), marinas: it('Marinas', fish(9), ['#0e2440', '#2bb5c5', '#ffd0c0']),
     } },
     espalda: { name: 'Espalda', items: {
       nada: it('Nada'), bandera: it('Bandera'), mochila: it('Mochila'), cuerda: it('Llave de cuerda', rescue(1)),
       capa: it('Capa', safe(25)), murcielago: it('Alas de murciélago', depth(320)), caparazon: it('Caparazón', chests(60)), cristales: it('Cristales', relics(5)),
       alas: it('Alas blancas', cost(32000)), mariposa: it('Mariposa', cost(32000)), cohetes: it('Cohetes', cost(50000)), dragon: it('Alas de dragón', cost(90000)),
+      globos: it('Globos', moles(55)), cola: it('Cola de dino', depth(700)), aleta: it('Aleta', fish(11)), guitarra: it('Guitarra', cost(18000)), espada: it('Espada', cost(30000)), panel: it('Panel solar', cost(22000)),
     } },
     estela: { name: 'Estela', items: {
       nada: it('Nada'), polvo: it('Polvo dorado', safe(40)), burbujas: it('Burbujas', chests(30)), hojas: it('Hojas', depth(320)), copos: it('Copos', depth(900)),
       corazones: it('Corazones', cost(20000)), estrellas: it('Estrellas', cost(28000)), fuego: it('Fuego', cost(45000)), arcoiris: it('Arcoíris', cost(75000)),
+      humo: it('Humo'), huellas: it('Huellitas', pets(30)), peces: it('Pececitos', fish(12)), notas: it('Notas', cost(15000)), rayos: it('Rayos', cost(34000)), monedas: it('Monedas', cost(60000)),
     } },
   };
   D.STYLES = {
@@ -248,6 +264,17 @@
     mago:     { name: 'Mago',     look: { color: 'lila', patron: 'cosmos', ojos: 'morado', gorro: 'mago', cable: 'morado', espalda: 'capa', estela: 'estrellas', taladro: 'esmeralda' } },
     dragon:   { name: 'Dragón',   look: { color: 'rubi', patron: 'escamas', ojos: 'lava', gorro: 'cuernos', cable: 'lava', mirada: 'decidida', cara: 'colmillos', espalda: 'dragon', taladro: 'magma', orugas: 'lava', estela: 'fuego' } },
     millonario: { name: 'Millonario', look: { color: 'cromo', patron: 'liso', ojos: 'oro', gorro: 'copa', cable: 'oro', cara: 'monoculo', taladro: 'diamante', orugas: 'oro', estela: 'polvo' } },
+    ranita:   { name: 'Ranita',   look: { color: 'verde', patron: 'puntos', ojos: 'blanco', gorro: 'ranita', cable: 'verde', mirada: 'contenta', cara: 'rubor', orugas: 'verdes' } },
+    charro:   { name: 'Charro',   look: { color: 'grafito', patron: 'flores', ojos: 'ambar', gorro: 'charro', cable: 'rojo', cara: 'bigote', espalda: 'guitarra', taladro: 'madera', orugas: 'cafe', estela: 'notas' } },
+    pescador: { name: 'Pescador', look: { color: 'azul', patron: 'olas', ojos: 'cian', gorro: 'pescador', cable: 'azul', orugas: 'azules', estela: 'burbujas' } },
+    sirena:   { name: 'Marino',   look: { color: 'marino', patron: 'peces', ojos: 'cian', gorro: 'pulpo', cable: 'turquesa', espalda: 'aleta', taladro: 'coral', orugas: 'marinas', estela: 'peces' } },
+    feria:    { name: 'Feria',    look: { color: 'menta', patron: 'rayas', ojos: 'rosa', gorro: 'topo', cable: 'rosa', mirada: 'pixel', espalda: 'globos', taladro: 'dulce', orugas: 'dulce' } },
+    navidad:  { name: 'Navidad',  look: { color: 'rojo', patron: 'escarcha', ojos: 'verde', gorro: 'navidad', cable: 'verde', cara: 'santa', orugas: 'verdes', estela: 'copos' } },
+    espanto:  { name: 'Espanto',  look: { color: 'naranja', patron: 'calavera', ojos: 'verde', gorro: 'calabaza', cable: 'morado', cara: 'colmillos', espalda: 'murcielago', orugas: 'moradas', estela: 'humo' } },
+    dino:     { name: 'Dino',     look: { color: 'bosque', patron: 'escamas', ojos: 'ambar', cable: 'verde', mirada: 'gato', cara: 'colmillos', espalda: 'cola', taladro: 'hueso', orugas: 'hueso' } },
+    unicornio:{ name: 'Unicornio', look: { color: 'blanco', patron: 'arcoiris', ojos: 'arcoiris', gorro: 'unicornio', cable: 'arcoiris', mirada: 'chispa', cara: 'rubor', espalda: 'alas', orugas: 'dulce', estela: 'arcoiris' } },
+    astronauta: { name: 'Astronauta', look: { color: 'blanco', patron: 'circuito', ojos: 'azul', gorro: 'astronauta', cable: 'blanco', mirada: 'redonda', espalda: 'cohetes', orugas: 'neon', estela: 'estrellas' } },
+    caballero:{ name: 'Caballero', look: { color: 'cromo', patron: 'ajedrez', ojos: 'rojo', gorro: 'cubeta', cable: 'acero', mirada: 'decidida', espalda: 'espada', taladro: 'acero', orugas: 'rojas' } },
   };
   D.LOOK_BASE = { color: 'amarillo', patron: 'seguridad', ojos: 'cian', gorro: 'nada', cable: 'acero', mirada: 'normal', cara: 'nada', espalda: 'nada', taladro: 'acero', orugas: 'negras', estela: 'nada' };
   for (const k in D.STYLES) D.STYLES[k].look = Object.assign({}, D.LOOK_BASE, D.STYLES[k].look);
@@ -320,8 +347,7 @@
   // ---- Estadísticas calculadas desde el save ----
   D.getStats = function (state) {
     const u = state.upgrades;
-    const U = D.UPGRADES;
-    return {
+    const U = D.UPGRADES, st = {
       maxBattery: U.bateria.effect(u.bateria),
       capacity: U.mochila.effect(u.mochila),
       drillTier: D.drillTier(u.taladro),
@@ -333,6 +359,7 @@
       returnFactor: U.cabrestante.effect(u.cabrestante),
       sellMultiplier: 1 + (state.relics ? state.relics.length : 0) * D.BUILDINGS.museo.bonusPerRelic,
     };
+    return state.runBoosts && state.runBoosts.length && G.Afueras ? G.Afueras.aplicar(st, state.runBoosts) : st; // ayudas de Don Topo
   };
 
   D.defaultState = function () {
@@ -349,6 +376,12 @@
       relics: [],           // ids de reliquias encontradas (se exhiben en el museo)
       look: Object.assign({}, D.LOOK_BASE),
       ownedLooks: [],       // piezas compradas, 'categoria:pieza'
+      fish: {},             // especie -> cuántas veces
+      moleBest: 0,          // récord de la Feria del Topo
+      pets: 0,              // caricias a Tuerca
+      surf: { day: null, bait: 0, moles: 0, shop: [], sold: [] }, // lo que se renueva cada día en las Afueras
+      runBoosts: [],        // las que se están usando en esta bajada
+      boosts: [],           // ayudas compradas para la siguiente bajada
       seenLooks: null,      // desbloqueos ya anunciados
       camps: [],            // índices de bioma con campamento descubierto
       campTrips: {},        // viajes que quedan en cada campamento (sin dato = llenos)

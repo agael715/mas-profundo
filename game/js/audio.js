@@ -522,6 +522,17 @@
       tone({ t: t + 0.03, f: 880, f2: 660, dur: 0.18, vol: 0.04 });
     },
     cash() { SFX.cash(); },
+    // superficie: solo tonos, sin ruido blanco
+    step() { const t = ctx.currentTime; tone({ t, f: 330, f2: 494, dur: 0.12, type: 'triangle', vol: 0.05 }); },
+    jump() { if (!gate('jump', 0.1, 2, 0.2)) return; const t = ctx.currentTime; tone({ t, f: 220, f2: 480, dur: 0.13, type: 'square', vol: 0.025, filter: { type: 'lowpass', f: 1400 } }); },
+    dog() { const t = ctx.currentTime; for (const d of [0, 0.15]) tone({ t: t + d, f: 520, f2: 880, dur: 0.07, type: 'square', vol: 0.035, filter: { type: 'lowpass', f: 1900 } }); },
+    splash() { const t = ctx.currentTime; [620, 470, 760, 540].forEach((f, i) => tone({ t: t + i * 0.045, f, f2: f * 1.7, dur: 0.07, vol: 0.05 })); },
+    bite() { const t = ctx.currentTime; bell(1318, t, 0.1, 0.4); bell(1760, t + 0.09, 0.1, 0.5); },
+    reel() { const t = ctx.currentTime; tone({ t, f: 1500, dur: 0.02, type: 'triangle', vol: 0.025 }); },
+    whack() { const t = ctx.currentTime; tone({ t, f: 260, f2: 90, dur: 0.1, type: 'square', vol: 0.07, filter: { type: 'lowpass', f: 1200 } }); tone({ t: t + 0.02, f: 900, f2: 1300, dur: 0.08, vol: 0.05 }); },
+    clank() { const t = ctx.currentTime; bell(1046, t, 0.08, 0.25); tone({ t, f: 300, f2: 200, dur: 0.06, type: 'square', vol: 0.04, filter: { type: 'lowpass', f: 1000 } }); },
+    miss() { const t = ctx.currentTime; tone({ t, f: 170, f2: 120, dur: 0.07, type: 'triangle', vol: 0.05 }); },
+    boom() { const t = ctx.currentTime; tone({ t, f: 150, f2: 38, dur: 0.4, type: 'triangle', vol: 0.18 }); tone({ t, f: 90, f2: 40, dur: 0.3, type: 'square', vol: 0.06, filter: { type: 'lowpass', f: 400 } }); },
   };
   let coinStep = 0;
 
