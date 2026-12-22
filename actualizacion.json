@@ -1,8 +1,8 @@
 {
-  "version": 8,
+  "version": 9,
   "shell": 1,
-  "commit": "5f5fc8f21703eb09006384d9c40a54e71ab4082a",
-  "notes": "Versión 2.2: piezas del robot en pixel art, más estilos y las Afueras",
+  "commit": "e4df0d128c02446e58f96fec4fac6cb88d513cbd",
+  "notes": "Versión 2.2.1: moverse y cavar a los lados mientras subes",
   "files": {
     "css/base.css": {
       "size": 401,
@@ -33,28 +33,28 @@
       "sha256": "91ba587821a2fcf1349d532d04bb59e8a11a1aa6e849ef3b404e385253cf78e9"
     },
     "js/data.js": {
-      "size": 34725,
-      "sha256": "fc8490eeab6088c321b70173d79f2b775dd417201e8a86bb60136393b23eaaf9"
+      "size": 34797,
+      "sha256": "7476394c3f6fd34bffd4c552e9418ee52d959e22e0660dd25021a53e87df11fc"
     },
     "js/piezas.js": {
       "size": 28363,
       "sha256": "6607f87e91c3048cb02dbf9372125c5f84b211fca7239d780bf85a3ea1984136"
     },
     "js/render.js": {
-      "size": 145264,
-      "sha256": "57e8560d493b107141c276985f95638aefe7deac02e6a800d547cbf31f8c16d0"
+      "size": 145276,
+      "sha256": "0128a2ea8fdc3712c565d2ef0bff70fb1bdc6564a1c218d6a61c2f68b93706a4"
     },
     "js/ui.js": {
-      "size": 115156,
-      "sha256": "5f0e90a523eecbd4ef1a1aaf05631a708968c9aab7d3f5a37162332d8fe7c07f"
+      "size": 115223,
+      "sha256": "eafa714a98f2297da98597506b40b51e7a44732f77fd103966254abb9c664e98"
     },
     "js/version.js": {
-      "size": 153,
-      "sha256": "6f2a0ddcfaa73ddf6000f4cae500497b1b726a5281eced932844ecba019a2597"
+      "size": 155,
+      "sha256": "7cb5cc0f5955ac9f40d8c2942227400f73b556935a7451f8965377265e8f7ffb"
     },
     "js/world.js": {
-      "size": 61521,
-      "sha256": "55f62dd018210dc45c4d7412091df3425cb44bdd159c473a3dab93dc544de651"
+      "size": 62627,
+      "sha256": "0b44edb57dee5df003d4bab5e0ac1619f33583b6db9ae19bbd10a7363f780ee7"
     }
   }
 }
