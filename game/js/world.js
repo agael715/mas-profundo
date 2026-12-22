@@ -675,11 +675,13 @@
     if (r.dig) {
       const dig = r.dig;
       const held = dig.dirKey === 'down' ? down : dig.dirKey === 'up' ? up : (r.dir < 0 ? left : right);
-      const groundOk = dig.dirKey === 'up' || isSolid(getTile(w, r.tx, r.ty + 1));
+      const piso = isSolid(getTile(w, r.tx, r.ty + 1)), groundOk = dig.dirKey === 'up' || piso || (dig.dirKey === 'side' && up);
+      r.hover = !piso && dig.dirKey === 'side' && groundOk; // cavar de lado flotando con el propulsor
       if (!held || !groundOk || getTile(w, dig.tx, dig.ty) !== dig.tile) { r.dig = null; r.state = 'idle'; }
       else {
         dig.progress = Math.min(1, dig.progress + dt / dig.time);
         r.drillAngle += dt * 30;
+        if (r.hover) { r.battery -= D.BATTERY.hoverCost * dt; emit('thrust', { tx: r.tx, ty: r.ty }); }
         r.digHitT -= dt;
         if (r.digHitT <= 0) { r.digHitT = K.DIG_HIT_EVERY; emit('dig:hit', { tx: dig.tx, ty: dig.ty, tile: dig.tile, progress: dig.progress }); }
         if (dig.progress >= 1) finishDig(run);
@@ -688,6 +690,23 @@
     }
 
     const below = getTile(w, r.tx, r.ty + 1), above = getTile(w, r.tx, r.ty - 1);
+    r.hover = false;
+    // En el aire también se puede ir a los lados: con el propulsor encendido o justo al soltarlo
+    if (left !== right && r.ty > START.ty && (up ? !isSolid(above) || !isSolid(below) : r.state === 'thrust' && !isSolid(below))) {
+      const d = left ? -1 : 1, nx = r.tx + d, side = getTile(w, nx, r.ty);
+      if (nx >= 1 && nx <= w.cols - 2 && !(up && r.lastSide && !isSolid(above))) { // en lo abierto alterna lado y arriba: sube en diagonal
+        r.dir = d;
+        if (!isSolid(side)) {
+          r.fallDist = 0; r.lastSide = true;
+          moveTo(run, nx, r.ty, 1 / D.MOVE_TIME, 'move');
+          r.battery -= D.BATTERY.moveCost;
+          emit('move', { tx: nx, ty: r.ty });
+          return;
+        }
+        if (up && startDig(run, nx, r.ty, 'side')) { r.fallDist = 0; return; }
+      }
+    }
+    r.lastSide = false;
     // Propulsor
     if (up && !isSolid(above) && r.ty > START.ty) {
       r.fallDist = 0;

@@ -14,6 +14,7 @@
     idleDrainPerSec: 0.35,   // gasto pasivo
     digCostPerHardness: 0.9, // al terminar de cavar un bloque: hardness * esto
     moveCost: 0.08,          // por bloque caminado
+    hoverCost: 5,            // por segundo al cavar de lado en el aire
     thrustCost: 1.6,         // por bloque subido con propulsor
     returnCostPerTile: 0.22, // coste de regreso = filaActual * esto * returnFactor
     lowFraction: 0.25,

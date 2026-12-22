@@ -243,7 +243,7 @@
       <div id="hud-alert"></div>
       <div id="hud-help" class="hidden">
         <div class="help-row"><span class="keys"><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> o <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> moverte y cavar</div>
-        <div class="help-row"><span class="keys"><kbd>↑</kbd> / <kbd>W</kbd></span> propulsor</div>
+        <div class="help-row"><span class="keys"><kbd>↑</kbd> / <kbd>W</kbd></span> propulsor (con <kbd>←</kbd> <kbd>→</kbd> vas o cavas de lado en el aire)</div>
         <div class="help-row"><span class="keys"><kbd>Espacio</kbd></span> volver y vender</div>
         <div class="help-row help-warn">Si la batería pasa la marca <b>REGRESO</b>… pierdes toda la carga.</div>
       </div>

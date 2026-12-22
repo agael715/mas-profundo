@@ -1375,7 +1375,7 @@
     if (run.cargo && run.cargo.items) for (const k in run.cargo.items) if (run.cargo.items[k] > 0 && D.ORES[k]) cargo.push(D.ORES[k].color);
     return {
       dir: rb.dir, t: rt, digging: rb.state === 'dig', drillDir: dd, drillSpin: rb.drillAngle || rt * 3,
-      thrust: rb.state === 'thrust', expression: ex, treadPhase: rb.x * 16, cargo, squash: landSquash,
+      thrust: rb.state === 'thrust' || rb.hover, expression: ex, treadPhase: rb.x * 16, cargo, squash: landSquash,
       alpha: rb.invuln > 0 && Math.floor(rt * 18) % 2 === 0 ? 0.35 : 1,
     };
   }
