@@ -833,6 +833,13 @@
     on('lostbot', d => SFX.milestone(d));
     on('camp', d => { if (d.start) { const b = D().BIOMES[d.idx - 1]; if (b) setBiome(b.key, false); } else SFX.milestone(d); });
     on('bat', () => { const t = ctx.currentTime; for (let i = 0; i < 3; i++) tone({ t: t + i * 0.07, f: 2600, f2: 1700, dur: 0.05, type: 'square', vol: 0.02 }); });
+    // temblor y guardianes: tonos graves, sin ruido blanco
+    on('quake', d => { const t = ctx.currentTime, n = d.warn ? 3 : 12; for (let i = 0; i < n; i++) tone({ t: t + i * 0.26, f: 46 + (i % 3) * 7, f2: 32, dur: 0.34, a: 0.05, type: 'triangle', vol: d.warn ? 0.12 : 0.2 }); });
+    on('guard:wake', () => { const t = ctx.currentTime; tone({ t, f: 92, f2: 58, dur: 0.8, a: 0.08, type: 'sawtooth', vol: 0.09 }); tone({ t: t + 0.1, f: 138, f2: 80, dur: 0.6, a: 0.05, type: 'triangle', vol: 0.12 }); });
+    on('guard:gone', () => { const t = ctx.currentTime; for (let i = 0; i < 4; i++) tone({ t: t + i * 0.07, f: 150 - i * 25, f2: 60, dur: 0.12, type: 'triangle', vol: 0.09 }); });
+    on('spit:warn', () => { const t = ctx.currentTime; for (let i = 0; i < 3; i++) tone({ t: t + i * 0.2, f: 180 + i * 50, f2: 260 + i * 60, dur: 0.12, type: 'sine', vol: 0.07 }); });
+    on('spit', () => tone({ t: ctx.currentTime, f: 420, f2: 110, dur: 0.35, type: 'triangle', vol: 0.09 }));
+    on('pressure', () => { const t = ctx.currentTime; for (let i = 0; i < 2; i++) tone({ t: t + i * 0.45, f: 110, f2: 70, dur: 0.5, a: 0.06, type: 'triangle', vol: 0.12 }); });
     on('ghost', () => tone({ t: ctx.currentTime, f: 330, f2: 180, dur: 1.6, a: 0.5, type: 'sine', vol: 0.07, rev: 0.8, echo: 0.4 }));
     on('battery:low', SFX.batteryLow);
     on('battery:danger', () => { dangerFlag = true; SFX.batteryDanger(); });

@@ -78,13 +78,13 @@
     gold:    { tile: T.GOLD,    name: 'Oro',        value: 60,   weight: 3, minM: 160, hardness: 3.2, tier: 1, color: '#ffd23f', glow: '#fff09a' },
     emerald: { tile: T.EMERALD, name: 'Esmeralda',  value: 150,  weight: 2, minM: 260, hardness: 4,   tier: 2, color: '#2ee68a', glow: '#8affc2' },
     ruby:    { tile: T.RUBY,    name: 'Rubí',       value: 360,  weight: 2, minM: 380, hardness: 4.6, tier: 3, color: '#ff2d55', glow: '#ff8aa0' },
-    diamond: { tile: T.DIAMOND, name: 'Diamante',   value: 900,  weight: 3, minM: 470, hardness: 5.5, tier: 3, color: '#9ff3ff', glow: '#ffffff' },
-    relic:   { tile: T.RELIC,   name: 'Reliquia',   value: 2500, weight: 4, minM: 500, hardness: 3,   tier: 3, color: '#e8c070', glow: '#fff2c0' },
-    opal:    { tile: T.OPAL,    name: 'Ópalo de fuego',   value: 1400,  weight: 3, minM: 700,  hardness: 6,   tier: 4, color: '#ff7a3a', glow: '#ffd08a' },
-    sapphire:{ tile: T.SAPPHIRE,name: 'Zafiro glacial',   value: 2200,  weight: 3, minM: 900,  hardness: 6.5, tier: 5, color: '#3a7aff', glow: '#a8ccff' },
-    spore:   { tile: T.SPORE,   name: 'Espora luminosa',  value: 3500,  weight: 3, minM: 1150, hardness: 6.5, tier: 6, color: '#7dff5a', glow: '#dcffb0' },
-    dark:    { tile: T.DARK,    name: 'Materia oscura',   value: 6000,  weight: 4, minM: 1400, hardness: 7.5, tier: 7, color: '#a03aff', glow: '#e0a8ff' },
-    star:    { tile: T.STAR,    name: 'Esencia estelar',  value: 10000, weight: 4, minM: 1700, hardness: 8,   tier: 7, color: '#ffe66b', glow: '#ffffff' },
+    diamond: { tile: T.DIAMOND, name: 'Diamante',   value: 900,  weight: 4, minM: 470, hardness: 5.5, tier: 3, color: '#9ff3ff', glow: '#ffffff' },
+    relic:   { tile: T.RELIC,   name: 'Reliquia',   value: 1500, weight: 4, minM: 500, hardness: 3,   tier: 3, color: '#e8c070', glow: '#fff2c0' },
+    opal:    { tile: T.OPAL,    name: 'Ópalo de fuego',   value: 1400,  weight: 5, minM: 700,  hardness: 6,   tier: 4, color: '#ff7a3a', glow: '#ffd08a' },
+    sapphire:{ tile: T.SAPPHIRE,name: 'Zafiro glacial',   value: 2200,  weight: 6, minM: 900,  hardness: 6.5, tier: 5, color: '#3a7aff', glow: '#a8ccff' },
+    spore:   { tile: T.SPORE,   name: 'Espora luminosa',  value: 3500,  weight: 7, minM: 1150, hardness: 6.5, tier: 6, color: '#7dff5a', glow: '#dcffb0' },
+    dark:    { tile: T.DARK,    name: 'Materia oscura',   value: 6000,  weight: 9, minM: 1400, hardness: 7.5, tier: 7, color: '#a03aff', glow: '#e0a8ff' },
+    star:    { tile: T.STAR,    name: 'Esencia estelar',  value: 10000, weight: 11, minM: 1700, hardness: 8,   tier: 7, color: '#ffe66b', glow: '#ffffff' },
     heart:   { tile: T.HEART,   name: 'Corazón del Mundo', value: 50000, weight: 0, minM: 2000, hardness: 5,  tier: 7, color: '#ff4fa0', glow: '#ffffff' },
   };
   for (const [key, o] of Object.entries(D.ORES)) {
@@ -112,12 +112,32 @@
 
   // ---- Campamentos: una galería segura justo antes de cada capa (desde las Cuevas) ----
   D.CAMPS = D.BIOMES.map((b, i) => ({ i, m: b.fromM, row: b.fromM / D.METERS_PER_TILE, name: b.name })).filter(c => c.i >= 2);
+  // Cada campamento da para unos pocos viajes; se recargan volviendo a llegar a él cavando.
+  D.CAMP_TRIPS = 3;
+  D.CAMP_CHARGE = 0.5;       // parte de la batería que recarga al llegar
+  D.campTrips = (s, i) => (s.campTrips && s.campTrips[i] != null ? s.campTrips[i] : D.CAMP_TRIPS);
+  // El campamento elegido o, si se le acabaron los viajes, el anterior que aún tenga (0 = superficie).
+  D.usableCamp = function (s, want) {
+    for (let i = want || 0; i >= 2; i--) if ((s.camps || []).includes(i) && D.campTrips(s, i) > 0) return i;
+    return 0;
+  };
+
+  // ---- Presión: zonas hondas que gastan más batería y golpean más fuerte si el traje no las cubre ----
+  D.PRESSURE = [700, 900, 1150, 1400, 1700];
+  D.PRESSURE_DRAIN = 0.35;   // gasto extra por cada zona sin cubrir
+  D.pressureAt = (m, suit) => Math.max(0, D.PRESSURE.filter(p => m >= p).length - (suit || 0));
+
   D.HEART_ROW = 2000 / D.METERS_PER_TILE - 1;
 
-  // ---- Diseño del robot: nada se compra, se desbloquea jugando ----
+  // ---- Diseño del robot: casi todo se desbloquea jugando; lo que tiene price se compra con dinero de la mina ----
   // colores: [luz, base, sombra]
   const depth = m => ({ ok: s => s.bestDepth >= m, how: `Llega a ${m} m` });
   const rescue = n => ({ ok: s => ((s.stats && s.stats.lostBots) || 0) >= n, how: n === 1 ? 'Rescata un robot perdido' : `Rescata ${n} robots perdidos` });
+  const relics = n => ({ ok: s => (s.relics || []).length >= n, how: `Encuentra ${n} reliquias` });
+  const chests = n => ({ ok: s => ((s.stats && s.stats.chests) || 0) >= n, how: `Abre ${n} cofres` });
+  const safe = n => ({ ok: s => ((s.stats && s.stats.safeReturns) || 0) >= n, how: `Vuelve con carga ${n} veces` });
+  const it = (name, extra, c) => Object.assign(c ? { name, c } : { name }, extra);
+  const cost = price => ({ price });
   D.LOOK = {
     color: { name: 'Color', items: {
       amarillo: { name: 'Amarillo', c: ['#ffd66b', '#e9a92a', '#b3731a'] },
@@ -127,36 +147,88 @@
       rosa:     { name: 'Rosa', c: ['#ffc0de', '#ee6aa8', '#a83a72'] },
       blanco:   { name: 'Blanco', c: ['#ffffff', '#d5dae2', '#939cab'] },
       grafito:  { name: 'Grafito', c: ['#6b7280', '#3a3f4a', '#1f232b'] },
+      turquesa: it('Turquesa', null, ['#9af5e6', '#2bb5a5', '#13675f']),
+      lila:     it('Lila', null, ['#e6d0ff', '#a884e0', '#64489c']),
+      naranja:  it('Naranja', null, ['#ffc08a', '#f0772a', '#9c4210']),
+      cafe:     it('Café', null, ['#d0a07a', '#8a5a3a', '#4c2e1c']),
       oro:      Object.assign({ name: 'Oro', c: ['#fff6b8', '#f5c62e', '#b07a0a'] }, depth(500)),
       magma:    Object.assign({ name: 'Magma', c: ['#ffc23a', '#d9380e', '#4a1008'] }, depth(700)),
       hielo:    Object.assign({ name: 'Hielo', c: ['#f0fcff', '#86d4f0', '#3a86b4'] }, depth(900)),
       chatarra: Object.assign({ name: 'Chatarra', c: ['#e0a070', '#a8623a', '#5e3220'] }, rescue(2)),
+      esmeralda: it('Esmeralda', relics(6), ['#b0ffd6', '#1fbf74', '#0c6238']),
+      bosque:   it('Bosque', depth(1150), ['#d8ff8a', '#3f8f5a', '#143f33']),
       galaxia:  Object.assign({ name: 'Galaxia', c: ['#c08aff', '#4a2a9a', '#1e1048'] }, depth(1400)),
+      rubi:     it('Rubí', cost(12000), ['#ff9ab0', '#e0204a', '#7a0a26']),
+      obsidiana: it('Obsidiana', cost(25000), ['#7a6a9a', '#231c33', '#0b0812']),
+      cromo:    it('Cromo', cost(45000), ['#ffffff', '#9fb4c8', '#3d4f66']),
+      neon:     it('Neón', cost(80000), ['#f4ffb0', '#b4ff1e', '#3f8a00']),
     } },
     patron: { name: 'Pintura', items: {
       seguridad: { name: 'Seguridad' }, liso: { name: 'Liso' }, rayas: { name: 'Rayas' }, cuadros: { name: 'Cuadros' },
       llamas:   { name: 'Llamas', ok: s => (s.stats.safeReturns || 0) >= 5, how: 'Vuelve con carga 5 veces' },
       estrellas:{ name: 'Estrellas', ok: s => (s.stats.chests || 0) >= 15, how: 'Abre 15 cofres' },
+      puntos: it('Puntos'), zigzag: it('Zigzag'), corazones: it('Corazones'),
+      camuflaje: it('Camuflaje', safe(20)), circuito: it('Circuito', chests(40)), calavera: it('Calavera', depth(500)),
+      runas: it('Runas', relics(8)), escarcha: it('Escarcha', depth(900)),
       parches:  Object.assign({ name: 'Parches' }, rescue(3)),
+      escamas: it('Escamas', cost(18000)), tigre: it('Tigre', cost(30000)), cosmos: it('Cosmos', cost(70000)),
     } },
     ojos: { name: 'Ojos', items: {
       cian: { name: 'Cian', c: '#5ff0ff' }, verde: { name: 'Verde', c: '#7dff8a' }, ambar: { name: 'Ámbar', c: '#ffc23a' },
       rosa: { name: 'Rosa', c: '#ff8ad0' }, rojo: { name: 'Rojo', c: '#ff5a4a' }, blanco: { name: 'Blanco', c: '#ffffff' },
+      morado: it('Morado', null, '#b98aff'), azul: it('Azul', null, '#5a9aff'), lava: it('Lava', depth(700), '#ff7a1a'), oro: it('Oro', relics(10), '#ffe14a'),
+      arcoiris: it('Arcoíris', cost(22000), 'arcoiris'),
+    } },
+    mirada: { name: 'Mirada', items: {
+      normal: it('Normal'), redonda: it('Redonda'), sueno: it('Con sueño'), decidida: it('Decidida'), chispa: it('Emocionada'),
+      visor: it('Visor', depth(320)), ciclope: it('Cíclope', depth(500)), equis: it('Equis', { ok: s => ((s.stats && s.stats.lostCargo) || 0) > 0, how: 'Pierde una carga (a todos nos pasa)' }),
+      corazon: it('Corazones', cost(9000)), estrella: it('Estrellas', cost(16000)), espiral: it('Digital', cost(28000)),
+    } },
+    cara: { name: 'Cara', items: {
+      nada: it('Nada'), bigote: it('Bigote'), lentes: it('Lentes'), bufanda: it('Bufanda'),
+      parche: it('Parche', chests(25)), colmillos: it('Colmillos', depth(500)), payaso: it('Nariz roja', safe(15)), barba: it('Barba', depth(900)),
+      sol: it('Lentes de sol', cost(8000)), monoculo: it('Monóculo', cost(20000)), mascara: it('Máscara antigua', relics(12)),
     } },
     gorro: { name: 'Accesorio', items: {
       nada: { name: 'Ninguno' }, casco: { name: 'Casco minero' }, gorra: { name: 'Gorra' },
       vaquero: Object.assign({ name: 'Vaquero' }, depth(100)),
       banda:   Object.assign({ name: 'Banda ninja' }, depth(180)),
       polar:   Object.assign({ name: 'Gorro polar' }, depth(320)),
+      flor: it('Flor'), orejas: it('Orejas de gato'), fiesta: it('Fiesta', safe(10)), chef: it('Chef', chests(20)),
+      pirata: it('Pirata', chests(50)), vikingo: it('Vikingo', depth(500)), audifonos: it('Audífonos', safe(30)),
       corona:  { name: 'Corona', ok: s => (s.relics || []).length >= 3, how: 'Encuentra 3 reliquias' },
       cuernos: Object.assign({ name: 'Cuernos' }, depth(700)),
       seta:    Object.assign({ name: 'Seta' }, depth(1150)),
       antena:  Object.assign({ name: 'Antena' }, rescue(1)),
       halo:    { name: 'Halo', ok: s => !!(s.discovered && s.discovered.heart), how: 'Rescata el Corazón del Mundo' },
+      copa: it('Sombrero de copa', cost(15000)), mago: it('Mago', cost(24000)), planta: it('Maceta', cost(10000)), fuego: it('Pelo de fuego', cost(60000)),
     } },
     cable: { name: 'Cable', items: {
       acero: { name: 'Acero', c: '#96907a' }, rojo: { name: 'Rojo', c: '#ff5a4a' }, neon: { name: 'Neón', c: '#46e6ff' },
+      verde: it('Verde', null, '#6be36b'), rosa: it('Rosa', null, '#ff8ad0'), oro: it('Oro', depth(500), '#ffd23f'), lava: it('Lava', depth(700), '#ff7a1a'), morado: it('Morado', cost(6000), '#b06aff'), blanco: it('Plata', cost(6000), '#eef4ff'),
       arcoiris: Object.assign({ name: 'Arcoíris', c: 'arcoiris' }, depth(320)),
+    } },
+    // [punta, estría, base]
+    taladro: { name: 'Taladro', items: {
+      acero: it('Acero', null, ['#aeb5bf', '#5f6672', '#4b515c']), cobre: it('Cobre', null, ['#e09058', '#8a4a24', '#5a3a2a']), negro: it('Negro', null, ['#5a5f6c', '#22252c', '#33363f']),
+      hueso: it('Hueso', depth(500), ['#f4ead0', '#b8a478', '#7a6a4a']), magma: it('Magma', depth(700), ['#ff9a2a', '#a81e08', '#4a1410']), hielo: it('Hielo', depth(900), ['#d8f6ff', '#5ab4dc', '#3a6a8a']),
+      oro: it('Oro', cost(14000), ['#ffe066', '#b07a0a', '#6e4a10']), rubi: it('Rubí', cost(26000), ['#ff5a7a', '#8f0f30', '#4c1022']), esmeralda: it('Esmeralda', cost(26000), ['#5affa8', '#0f7a48', '#123f2c']),
+      diamante: it('Diamante', cost(65000), ['#e4fdff', '#6ad4ee', '#3a7a96']),
+    } },
+    // [banda, relieve, rueda]
+    orugas: { name: 'Orugas', items: {
+      negras: it('Negras', null, ['#22252c', '#4f5560', '#8d95a2']), rojas: it('Rojas', null, ['#5a1418', '#d93a34', '#ffb0a0']), azules: it('Azules', null, ['#14305a', '#3a7ad9', '#a8d0ff']), cafe: it('Madera', null, ['#3a2414', '#8f5a2c', '#d8a468']),
+      musgo: it('Musgo', depth(1150), ['#143f2a', '#5abf5a', '#c8ff9a']), lava: it('Lava', depth(700), ['#3a0c06', '#ff7a1a', '#ffd06a']),
+      oro: it('Oro', cost(12000), ['#6e4a10', '#ffd23f', '#fff2b0']), dulce: it('Dulce', cost(12000), ['#a83a72', '#ffffff', '#ffc0de']), neon: it('Neón', cost(35000), ['#0c1a2c', '#46e6ff', '#d8fbff']),
+    } },
+    espalda: { name: 'Espalda', items: {
+      nada: it('Nada'), bandera: it('Bandera'), mochila: it('Mochila'), cuerda: it('Llave de cuerda', rescue(1)),
+      capa: it('Capa', safe(25)), murcielago: it('Alas de murciélago', depth(320)), caparazon: it('Caparazón', chests(60)), cristales: it('Cristales', relics(5)),
+      alas: it('Alas blancas', cost(32000)), mariposa: it('Mariposa', cost(32000)), cohetes: it('Cohetes', cost(50000)), dragon: it('Alas de dragón', cost(90000)),
+    } },
+    estela: { name: 'Estela', items: {
+      nada: it('Nada'), polvo: it('Polvo dorado', safe(40)), burbujas: it('Burbujas', chests(30)), hojas: it('Hojas', depth(320)), copos: it('Copos', depth(900)),
+      corazones: it('Corazones', cost(20000)), estrellas: it('Estrellas', cost(28000)), fuego: it('Fuego', cost(45000)), arcoiris: it('Arcoíris', cost(75000)),
     } },
   };
   D.STYLES = {
@@ -169,8 +241,17 @@
     diablo:   { name: 'Diablo',   look: { color: 'magma', patron: 'llamas', ojos: 'ambar', gorro: 'cuernos', cable: 'rojo' } },
     rescatado:{ name: 'Rescatado', look: { color: 'chatarra', patron: 'parches', ojos: 'verde', gorro: 'antena', cable: 'neon' } },
     cosmico:  { name: 'Cósmico',  look: { color: 'galaxia', patron: 'estrellas', ojos: 'blanco', gorro: 'halo', cable: 'arcoiris' } },
+    pirata:   { name: 'Pirata',   look: { color: 'cafe', patron: 'calavera', ojos: 'ambar', gorro: 'pirata', cable: 'oro', cara: 'parche', taladro: 'hueso', orugas: 'cafe' } },
+    vikingo:  { name: 'Vikingo',  look: { color: 'grafito', patron: 'runas', ojos: 'azul', gorro: 'vikingo', cable: 'acero', cara: 'barba', taladro: 'hielo' } },
+    gatito:   { name: 'Gatito',   look: { color: 'rosa', patron: 'corazones', ojos: 'blanco', gorro: 'orejas', cable: 'rosa', mirada: 'redonda', orugas: 'dulce', estela: 'corazones' } },
+    chef:     { name: 'Chef',     look: { color: 'blanco', patron: 'liso', ojos: 'cian', gorro: 'chef', cable: 'rojo', cara: 'bigote' } },
+    mago:     { name: 'Mago',     look: { color: 'lila', patron: 'cosmos', ojos: 'morado', gorro: 'mago', cable: 'morado', espalda: 'capa', estela: 'estrellas', taladro: 'esmeralda' } },
+    dragon:   { name: 'Dragón',   look: { color: 'rubi', patron: 'escamas', ojos: 'lava', gorro: 'cuernos', cable: 'lava', mirada: 'decidida', cara: 'colmillos', espalda: 'dragon', taladro: 'magma', orugas: 'lava', estela: 'fuego' } },
+    millonario: { name: 'Millonario', look: { color: 'cromo', patron: 'liso', ojos: 'oro', gorro: 'copa', cable: 'oro', cara: 'monoculo', taladro: 'diamante', orugas: 'oro', estela: 'polvo' } },
   };
-  D.lookOk = (state, cat, id) => { const it = D.LOOK[cat].items[id]; return !!it && (!it.ok || it.ok(state)); };
+  D.LOOK_BASE = { color: 'amarillo', patron: 'seguridad', ojos: 'cian', gorro: 'nada', cable: 'acero', mirada: 'normal', cara: 'nada', espalda: 'nada', taladro: 'acero', orugas: 'negras', estela: 'nada' };
+  for (const k in D.STYLES) D.STYLES[k].look = Object.assign({}, D.LOOK_BASE, D.STYLES[k].look);
+  D.lookOk = (state, cat, id) => { const it = D.LOOK[cat].items[id]; return !!it && (it.price ? (state.ownedLooks || []).includes(cat + ':' + id) : !it.ok || it.ok(state)); };
   D.unlockedLooks = function (state) {
     const out = [];
     for (const cat in D.LOOK) for (const id in D.LOOK[cat].items) if (D.LOOK[cat].items[id].ok && D.lookOk(state, cat, id)) out.push(cat + ':' + id);
@@ -180,13 +261,14 @@
   // ---- Mejoras (herrería) ----
   // effect(lvl) devuelve el valor de la estadística. costs[i] = precio para pasar del nivel i al i+1.
   D.UPGRADES = {
-    bateria:     { name: 'Batería',            icon: '🔋', desc: 'Más energía por bajada',               costs: [50, 150, 400, 1000, 2500, 6000, 15000, 40000], effect: l => 100 + 60 * l, fmt: v => `${v} ⚡` },
-    mochila:     { name: 'Mochila',            icon: '🎒', desc: 'Más espacio para minerales',            costs: [40, 120, 350, 900, 2200, 5500, 14000],         effect: l => 10 + 6 * l, fmt: v => `${v} de carga` },
-    taladro:     { name: 'Taladro',            icon: '⛏️', desc: 'Cava más rápido y rompe rocas más duras', costs: [60, 220, 650, 1700, 4200, 10000, 25000],        effect: l => l, fmt: v => `Nivel ${v}` },
-    casco:       { name: 'Blindaje',           icon: '🛡️', desc: 'Aguanta más golpes',                    costs: [80, 260, 750, 2000, 5200],                     effect: l => 3 + l, fmt: v => `${v} ❤` },
-    luz:         { name: 'Faro',               icon: '💡', desc: 'Ves más lejos en la oscuridad',          costs: [30, 110, 320, 850, 2100],                      effect: l => 3.2 + 0.9 * l, fmt: v => `${v.toFixed(1)} bloques` },
-    radar:       { name: 'Radar',              icon: '📡', desc: 'Detecta minerales a través de la roca',  costs: [200, 650, 1900, 5200],                         effect: l => (l === 0 ? 0 : 3 + 2 * l), fmt: v => (v ? `${v} bloques` : 'Sin radar') },
-    cabrestante: { name: 'Cabrestante',        icon: '🪝', desc: 'Volver a la superficie cuesta menos',    costs: [100, 350, 1000, 3000, 8000],                   effect: l => 1 - 0.12 * l, fmt: v => `-${Math.round((1 - v) * 100)}% coste` },
+    bateria:     { name: 'Batería',            icon: '🔋', desc: 'Más energía por bajada',               costs: [50, 150, 400, 1000, 2500, 6000, 15000, 40000, 60000, 130000], effect: l => 100 + 60 * l, fmt: v => `${v} ⚡` },
+    mochila:     { name: 'Mochila',            icon: '🎒', desc: 'Más espacio para minerales',            costs: [40, 120, 350, 900, 2200, 5500, 14000, 35000, 80000, 160000], effect: l => 10 + 6 * l, fmt: v => `${v} de carga` },
+    taladro:     { name: 'Taladro',            icon: '⛏️', desc: 'Cava más rápido y rompe rocas más duras', costs: [60, 220, 650, 1700, 4200, 10000, 25000, 60000, 140000], effect: l => l, fmt: v => `Nivel ${v}` },
+    casco:       { name: 'Blindaje',           icon: '🛡️', desc: 'Aguanta más golpes',                    costs: [80, 260, 750, 2000, 5200, 30000, 95000],                     effect: l => 3 + l, fmt: v => `${v} ❤` },
+    luz:         { name: 'Faro',               icon: '💡', desc: 'Ves más lejos en la oscuridad',          costs: [30, 110, 320, 850, 2100, 18000],                      effect: l => 3.2 + 0.9 * l, fmt: v => `${v.toFixed(1)} bloques` },
+    radar:       { name: 'Radar',              icon: '📡', desc: 'Detecta minerales a través de la roca',  costs: [200, 650, 1900, 5200, 28000],                         effect: l => (l === 0 ? 0 : 3 + 2 * l), fmt: v => (v ? `${v} bloques` : 'Sin radar') },
+    cabrestante: { name: 'Cabrestante',        icon: '🪝', desc: 'Volver a la superficie cuesta menos',    costs: [100, 350, 1000, 3000, 8000, 35000],                   effect: l => 1 - 0.12 * l, fmt: v => `-${Math.round((1 - v) * 100)}% coste` },
+    traje:       { name: 'Traje de presión',   icon: '🤿', desc: 'Sin él, desde 700 m gastas más y te golpean más fuerte', costs: [12000, 28000, 60000, 110000, 180000], effect: l => l, fmt: v => (v >= 5 ? 'Sin límite' : `Aguanta hasta ${D.PRESSURE[v]} m`) },
   };
   // Taladro: velocidad y tier
   D.drillSpeed = l => 1 + 0.4 * l;
@@ -221,6 +303,8 @@
     'La lava teme al agua: se vuelve piedra.',
     'Las vainas moradas del bosque marean: izquierda es derecha.',
     'Un topo anda robando minerales. Corre más lento que tú.',
+    'Los perros de piedra cuidan las reliquias. Si tomas una, despiertan.',
+    'Pasando los 500 m la mina tiembla. Mira al techo.',
     'Allá abajo hay robots perdidos pidiendo ayuda. Sigue su luz verde.',
   ];
 
@@ -242,6 +326,7 @@
       capacity: U.mochila.effect(u.mochila),
       drillTier: D.drillTier(u.taladro),
       drillSpeed: D.drillSpeed(u.taladro),
+      suit: u.traje || 0,
       maxHp: U.casco.effect(u.casco),
       lightRadius: U.luz.effect(u.luz),
       radarRadius: U.radar.effect(u.radar),
@@ -258,13 +343,15 @@
       bestDepth: 0,         // metros
       bestRunValue: 0,
       runs: 0,
-      upgrades: { bateria: 0, mochila: 0, taladro: 0, casco: 0, luz: 0, radar: 0, cabrestante: 0 },
+      upgrades: { bateria: 0, mochila: 0, taladro: 0, casco: 0, luz: 0, radar: 0, cabrestante: 0, traje: 0 },
       elevators: 0,
       buildings: { herreria: 1, banco: 0, museo: 0, taberna: 1 },
       relics: [],           // ids de reliquias encontradas (se exhiben en el museo)
-      look: { color: 'amarillo', patron: 'seguridad', ojos: 'cian', gorro: 'nada', cable: 'acero' },
+      look: Object.assign({}, D.LOOK_BASE),
+      ownedLooks: [],       // piezas compradas, 'categoria:pieza'
       seenLooks: null,      // desbloqueos ya anunciados
       camps: [],            // índices de bioma con campamento descubierto
+      campTrips: {},        // viajes que quedan en cada campamento (sin dato = llenos)
       startCamp: 0,         // desde dónde empieza la bajada (0 = superficie)
       discovered: {},       // ore key -> true (para el "catálogo")
       bank: { stored: 0, lastTick: Date.now() },

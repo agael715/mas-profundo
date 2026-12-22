@@ -703,25 +703,26 @@
     const box = document.getElementById('t-camps'), s = G.state, camps = D().CAMPS.filter(c => (s.camps || []).includes(c.i));
     box.classList.toggle('hidden', !camps.length);
     if (!camps.length) return;
-    if (!camps.some(c => c.i === s.startCamp)) s.startCamp = 0;
+    s.startCamp = D().usableCamp(s, s.startCamp);
     box.innerHTML = '<span>⛺ Empezar en</span>' + [{ i: 0, name: 'Superficie' }].concat(camps)
-      .map(c => `<button class="btn camp-b ${c.i === s.startCamp ? 'on' : ''}" data-i="${c.i}">${c.name}${c.m ? ` <small>${c.m} m</small>` : ''}</button>`).join('');
-    box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { s.startCamp = +b.dataset.i; snd('click'); G.save(); startCampSelector(); }));
+      .map(c => { const n = c.i ? D().campTrips(s, c.i) : 1; return `<button class="btn camp-b ${c.i === s.startCamp ? 'on' : ''}${n ? '' : ' vacio'}" data-i="${c.i}" title="${c.i ? (n ? `Quedan ${n} viajes` : 'Sin viajes: llega cavando para recargarlo') : 'Siempre disponible'}">${c.name}${c.m ? ` <small>${c.m} m</small> <span class="viajes">${Array.from({ length: D().CAMP_TRIPS }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>` : ''}</button>`; }).join('');
+    box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.i; if (i && !D().campTrips(s, i)) { snd('error'); shakeEl(b); toast('⛺ Este campamento se quedó sin viajes. <b>Llega cavando</b> para recargarlo.', 'warn'); return; } s.startCamp = i; snd('click'); G.save(); startCampSelector(); }));
   }
   PANELS.robot = {
-    icon: '🎨', title: () => 'MI ROBOT', sub: () => 'Todo se desbloquea jugando: lo que tiene 🔒 te dice cómo conseguirlo.',
+    icon: '🎨', title: () => 'MI ROBOT', sub: () => 'Lo que tiene 🔒 se gana jugando. Lo que tiene precio se compra con tu dinero.',
     build(body) {
       const s = G.state, LK = D().LOOK, look = s.look;
       body.innerHTML = `<div class="rb-wrap">
         <div class="rb-prev"><canvas width="480" height="480"></canvas><button class="btn btn-amber" data-act="rand">🎲 Al azar</button></div>
         <div class="rb-side"><div class="rb-tabs"></div><div class="rb-opts"></div><div class="rb-msg"></div></div></div>`;
       const cv = body.querySelector('canvas'), c = cv.getContext('2d'), opts = body.querySelector('.rb-opts'), tabs = body.querySelector('.rb-tabs'), msg = body.querySelector('.rb-msg');
-      let cheer = 0;
+      let cheer = 0, asked = null;
       const frame = () => {
         if (!cv.isConnected) return;
         const t = performance.now() / 1000; cheer = Math.max(0, cheer - 1 / 60);
         c.clearRect(0, 0, 480, 480);
         const g = c.createRadialGradient(240, 250, 20, 240, 250, 235); g.addColorStop(0, 'rgba(255,200,110,.28)'); g.addColorStop(1, 'rgba(255,200,110,0)'); c.fillStyle = g; c.fillRect(0, 0, 480, 480);
+        if (look.estela !== 'nada') for (let i = 0; i < 9; i++) { const q = (t * 0.45 + i / 9) % 1; c.globalAlpha = Math.sin(q * Math.PI); G.Render.trailShape(c, look.estela, 130 - q * 90 + (i % 3) * 14, 330 - (i % 4) * 38 - q * 34, 30, i); } c.globalAlpha = 1;
         const cab = LK.cable.items[look.cable].c; c.lineWidth = 9;
         for (let y = 0; y < 116; y += 6) { c.strokeStyle = cab === 'arcoiris' ? `hsl(${(y * 4 - t * 90) % 360},95%,62%)` : cab; c.beginPath(); c.moveTo(232, y); c.lineTo(232, y + 7); c.stroke(); }
         c.fillStyle = '#5a3e26'; c.fillRect(70, 393, 340, 14); c.fillStyle = '#4c9a4a'; c.fillRect(70, 388, 340, 8);
@@ -732,27 +733,37 @@
       const paint = () => {
         const cats = Object.assign({ estilos: { name: 'Estilos' } }, LK);
         tabs.innerHTML = Object.keys(cats).map(k => `<button class="btn rb-tab ${k === lookTab ? 'on' : ''}" data-k="${k}">${cats[k].name}</button>`).join('');
-        tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { lookTab = b.dataset.k; msg.textContent = ''; snd('click'); paint(); }));
+        tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { lookTab = b.dataset.k; asked = null; msg.textContent = ''; snd('click'); paint(); }));
         opts.innerHTML = '';
-        const add = (name, on, ok, how, node, pick) => {
+        const buy = key => { // el primer clic dice el precio, el segundo compra
+          const [cat, id] = key.split(':'), x = LK[cat].items[id];
+          if (s.money < x.price) { snd('error'); msg.innerHTML = `<b>${x.name}</b> cuesta ${fmt$(x.price)}. Te faltan <b>${fmt$(x.price - s.money)}</b>`; return; }
+          if (asked !== key) { asked = key; snd('click'); msg.innerHTML = `<b>${x.name}</b> cuesta ${fmt$(x.price)}. Pulsa otra vez para comprarlo`; return; }
+          asked = null; if (!spend(x.price)) return;
+          s.ownedLooks = (s.ownedLooks || []).concat(key); snd('buy'); msg.innerHTML = `¡<b>${x.name}</b> ya es tuyo!`;
+          const pm = modalPanel.querySelector('.pf-money b'); if (pm) pm.textContent = fmt$(s.money);
+          apply({ [cat]: id });
+        };
+        const add = (name, on, ok, how, node, pick, key, price) => {
           const b = el('button', 'rb-it' + (on ? ' on' : '') + (ok ? '' : ' lock'));
-          b.appendChild(node); b.appendChild(el('span', '', (ok ? '' : '🔒 ') + name)); b.title = ok ? name : how;
-          b.addEventListener('click', () => { if (ok) { msg.textContent = ''; pick(); } else { msg.innerHTML = `🔒 <b>${name}</b>: ${how}`; snd('error'); shakeEl(b); } });
+          b.appendChild(node); b.appendChild(el('span', '', (ok || price ? '' : '🔒 ') + name)); if (price && !ok) b.appendChild(el('span', 'rb-price' + (s.money >= price ? ' can' : ''), fmt$(price))); b.title = ok ? name : how || '';
+          b.addEventListener('click', () => { if (ok) { msg.textContent = ''; asked = null; pick(); } else if (price) { buy(key); if (s.money < price) shakeEl(b); } else { msg.innerHTML = `🔒 <b>${name}</b>: ${how}`; snd('error'); shakeEl(b); } });
           opts.appendChild(b);
         };
         if (lookTab === 'estilos') {
           for (const k in D().STYLES) {
             const st = D().STYLES[k], miss = Object.keys(st.look).filter(x => !D().lookOk(s, x, st.look[x]));
-            add(st.name, Object.keys(st.look).every(x => look[x] === st.look[x]), !miss.length, miss.map(x => LK[x].items[st.look[x]].how).filter((x, i, a) => a.indexOf(x) === i).join(' · '), thumb(st.look, 64), () => apply(st.look));
+            add(st.name, Object.keys(st.look).every(x => look[x] === st.look[x]), !miss.length, miss.map(x => { const q = LK[x].items[st.look[x]]; return q.how || `${q.name} (${LK[x].name}, ${fmt$(q.price)})`; }).filter((x, i, a) => a.indexOf(x) === i).join(' · '), thumb(st.look, 88), () => apply(st.look));
           }
         } else for (const id in LK[lookTab].items) {
           const it = LK[lookTab].items[id]; let node;
-          if (lookTab === 'gorro' || lookTab === 'patron') node = thumb(Object.assign({}, look, { [lookTab]: id }), 64);
+          if (lookTab === 'estela') { node = document.createElement('canvas'); node.width = node.height = 128; node.style.width = node.style.height = '64px'; const q = node.getContext('2d'); for (let i = 0; i < 5; i++) G.Render.trailShape(q, id, [30, 92, 62, 26, 100][i], [34, 30, 66, 98, 96][i], 38, i); }
+          else if (!['color', 'ojos', 'cable'].includes(lookTab)) node = thumb(Object.assign({}, look, { [lookTab]: id }), 88);
           else {
             node = el('i', 'rb-sw'); const cc = it.c;
             node.style.background = Array.isArray(cc) ? `linear-gradient(${cc[0]} 18%, ${cc[1]} 18% 78%, ${cc[2]} 78%)` : cc === 'arcoiris' ? 'linear-gradient(90deg,#ff5a5a,#ffd23f,#5aff8a,#5ac8ff,#c07aff)' : cc;
           }
-          add(it.name, look[lookTab] === id, D().lookOk(s, lookTab, id), it.how, node, () => apply({ [lookTab]: id }));
+          add(it.name, look[lookTab] === id, D().lookOk(s, lookTab, id), it.how, node, () => apply({ [lookTab]: id }), lookTab + ':' + id, it.price);
         }
       };
       body.querySelector('[data-act=rand]').addEventListener('click', () => {
@@ -1221,7 +1232,7 @@
             html = `¡Ya puedes comprar <b>${aff[0].u.icon} ${aff[0].u.name} Nv ${aff[0].lvl + 1}</b>! Ve a la Herrería`; pct = 100; ready = true;
           } else if (g) {
             html = `Te faltan <b>${fmt$(g.cost - G.state.money)}</b> para <b>${g.u.icon} ${g.u.name} Nv ${g.lvl + 1}</b>`; pct = clamp(G.state.money / g.cost * 100, 0, 100); ready = false;
-          } else { html = '¡Robot al máximo! Ahora, a por el fondo del mundo.'; pct = 100; ready = true; }
+          } else { html = '¡Robot al máximo! Quedan los estilos y el fondo del mundo.'; pct = 100; ready = true; }
           if (txt.innerHTML !== html) txt.innerHTML = html;
           fill.style.width = pct + '%'; box.classList.toggle('ready', ready);
         }
@@ -1334,7 +1345,12 @@
     'Cada reliquia en el Museo sube un 3% el precio de TODO lo que vendes.',
     'Las bolsas de gas verde explotan. Mejor rodearlas.',
     'Con la mochila llena ya no recoges minerales: vuelve a vender.',
-    'Justo antes de cada capa hay un campamento: te llena la batería y luego puedes empezar desde ahí.',
+    'Justo antes de cada capa hay un campamento: recarga media batería y te da 3 viajes para empezar desde ahí.',
+    'Si un campamento se queda sin viajes, llega cavando para recargarlo.',
+    'Los perros de piedra despiertan si tomas su reliquia. Corren por tus túneles, pero se cansan.',
+    'Cuando la mina tiemble, no te quedes bajo un techo: caen rocas.',
+    'Desde 700 m la presión te gasta. El Traje de presión de la Herrería la aguanta.',
+    'Si la lava burbujea, muévete: va a escupir fuego hacia donde estás.',
     'El imán atrae minerales cercanos, incluso a través de la roca.',
     'Con el turbo cavas el triple de rápido y sin gastar batería.',
     'Los murciélagos duermen en el techo de las cuevas. Si te ven, corre.',
@@ -1702,8 +1718,8 @@
     if (last.val !== val) { if (last.val != null && val > last.val) bumpEl('hud-value'); last.val = val; $h('hud-value').textContent = fmt$(val); }
     const ev = G.state.elevators || 0;
     if (last.ev !== ev) { last.ev = ev; $h('hud-elev').innerHTML = ev ? `🚡 ×${ev} <span>ascensor${ev > 1 ? 'es' : ''}</span>` : '<span class="dim">Sin ascensor</span>'; }
-    const fx = run.fx || {}, fk = [fx.magnet, fx.boost, fx.spore].map(v => Math.ceil(v || 0)).join('|') + '|' + !!run.lostBot;
-    if (last.fk !== fk) { last.fk = fk; $h('hud-fx').innerHTML = (fx.magnet > 0 ? `<b class="fx-m">🧲 ${Math.ceil(fx.magnet)}s</b>` : '') + (fx.boost > 0 ? `<b class="fx-b">🚀 ${Math.ceil(fx.boost)}s</b>` : '') + (fx.spore > 0 ? `<b class="fx-s">⇄ ${Math.ceil(fx.spore)}s</b>` : '') + (run.lostBot ? '<b class="fx-l">🤖 a salvo contigo</b>' : ''); }
+    const fx = run.fx || {}, fk = [fx.magnet, fx.boost, fx.spore].map(v => Math.ceil(v || 0)).join('|') + '|' + !!run.lostBot + '|' + run.pressure;
+    if (last.fk !== fk) { last.fk = fk; $h('hud-fx').innerHTML = (run.pressure > 0 ? `<b class="fx-p">🤿 Presión ${run.pressure}</b>` : '') + (fx.magnet > 0 ? `<b class="fx-m">🧲 ${Math.ceil(fx.magnet)}s</b>` : '') + (fx.boost > 0 ? `<b class="fx-b">🚀 ${Math.ceil(fx.boost)}s</b>` : '') + (fx.spore > 0 ? `<b class="fx-s">⇄ ${Math.ceil(fx.spore)}s</b>` : '') + (run.lostBot ? '<b class="fx-l">🤖 a salvo contigo</b>' : ''); }
     if (helpTimer > 0) { helpTimer -= G.paused ? 0 : dt; if (helpTimer <= 0) $h('hud-help').classList.add('hidden'); }
   };
 
@@ -1752,10 +1768,14 @@
       banner(`<small>${bd ? bd.fromM + ' m · ' : ''}ENTRANDO EN</small>${esc(name)}${bd && bd.note ? `<small>${esc(bd.note)}</small>` : ''}`, 'biome', 3400);
     });
     G.on('camp', d => {
-      if (d.start) banner(`<small>CAMPAMENTO</small>${esc(d.name)}`, 'biome', 2200);
-      else if (d.first) banner('<small>¡CAMPAMENTO DESCUBIERTO!</small>⛺ Batería llena<small>Ahora puedes empezar desde aquí</small>', 'record', 3200);
-      else feed('⛺ <span>Campamento</span> <b>batería llena</b>', 'cell');
+      if (d.start) banner(`<small>CAMPAMENTO</small>${esc(d.name)}<small>${d.left ? `Te ${d.left === 1 ? 'queda 1 viaje' : `quedan ${d.left} viajes`} aquí` : 'Era tu último viaje aquí'}</small>`, 'biome', 2600);
+      else if (d.first) banner('<small>¡CAMPAMENTO DESCUBIERTO!</small>⛺ +50% de batería<small>Tienes 3 viajes para empezar desde aquí</small>', 'record', 3200);
+      else feed('⛺ <span>Campamento</span> <b>+50% de batería · 3 viajes</b>', 'cell');
     });
+    G.on('quake', d => { if (d.warn) alertMsg('🪨 ¡La mina tiembla! Cuidado con el techo', 'warn', 2400); });
+    G.on('guard:wake', () => alertMsg('🐕 ¡Despertaste al guardián! Corre', 'warn', 2400));
+    G.on('guard:gone', () => feed('🐕 <span>El guardián</span> <b>volvió a ser piedra</b>', 'cell'));
+    G.on('pressure', d => { if (!throttled('pres' + d.level, 40)) alertMsg(`🤿 <b>¡Presión!</b> Gastas ${Math.round(d.level * D().PRESSURE_DRAIN * 100)}% más y duele más. Mejora tu traje`, 'warn', 3600); });
     G.on('kit', d => feed(`🧰 <span>Kit de reparación</span> <b>${d.healed ? '+1 ❤' : '+' + Math.round(d.amount) + ' ⚡'}</b>`, 'cell'));
     G.on('magnet', () => feed('🧲 <span>Imán</span> <b>atrae minerales</b>', 'cell'));
     G.on('boost', () => feed('🚀 <span>Turbo</span> <b>cavas ×3 sin gastar batería</b>', 'cell'));
@@ -1773,7 +1793,7 @@
     G.on('hurt', d => {
       bumpEl('hud-hearts', 'hit');
       flashHud('flash-red');
-      const src = { lava: '🔥 ¡Lava!', gas: '☁ ¡Gas!', rock: '🪨 ¡Roca!', worm: '🐛 ¡Mordisco!', bat: '🦇 ¡Murciélago!', ghost: '👻 ¡Espectro!', mimic: ' ', drown: '💧 ¡Sin aire!', fall: '¡Caída!' }[d && d.source] || '¡Golpe!';
+      const src = { lava: '🔥 ¡Lava!', gas: '☁ ¡Gas!', rock: '🪨 ¡Roca!', worm: '🐛 ¡Mordisco!', bat: '🦇 ¡Murciélago!', ghost: '👻 ¡Espectro!', guard: '🐕 ¡Mordida!', fire: '🔥 ¡Bola de fuego!', mimic: ' ', drown: '💧 ¡Sin aire!', fall: '¡Caída!' }[d && d.source] || '¡Golpe!';
       pop(`${src} -${(d && d.amount) || 1} ❤`, 'hurt', { life: 1200 });
     });
     G.on('rescue', () => banner('<small>¡RESCATE!</small>🚡 El ascensor salvó tu carga', 'record', 2600));

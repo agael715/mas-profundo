@@ -585,3 +585,10 @@ kbd { background: #f0dcb0; color: #2a1a08; box-shadow: 0 2px 0 #9a7238, 0 -2px 0
 .hud-bat .hud-lbl { margin-bottom: 12px; } .hud-return { margin-top: 24px; }
 .vol input[type=range]::-webkit-slider-thumb { border-radius: 0; width: 18px; height: 24px; background: linear-gradient(180deg, #ffe8b0 0 4px, #c8963e 4px 18px, #7a5420 18px); border: 2px solid #1a0f0a; box-shadow: none; }
 .ban kbd { padding: .1em .5em; font-size: .6em; }
+.camp-b .viajes { display: inline-flex; gap: 3px; margin-left: 4px; vertical-align: middle; }
+.camp-b .viajes i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; opacity: .55; }
+.camp-b .viajes i.on { background: currentColor; opacity: 1; }
+.camp-b.vacio { opacity: .5; }
+.rb-price { font-size: 14px; color: #ff9a7a; } .rb-price.can { color: #8dff9a; }
+.rb-side .rb-opts { max-height: 44vh; overflow-y: auto; padding-right: 4px; }
+.fx-p { color: #7fc8ff; }

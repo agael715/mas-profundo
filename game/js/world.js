@@ -37,6 +37,9 @@
     BAT_FROM_M: 330, BAT_TO_M: 1150, MAX_BATS: 8, BAT_SPEED: 3.4,
     GHOST_SPEED: 1.25, GHOST_LIFE: 15,
     MAX_SPARKS: 40,
+    GUARD_WAKE: 0.9, GUARD_SPEED: 2.1, GUARD_LIFE: 12, GUARD_REST: 2.2, GUARD_BITES: 2,
+    QUAKE_FROM_M: 500, QUAKE_WARN: 1.4, QUAKE_TIME: 3.2, QUAKE_EVERY: 0.22,
+    SPIT_WARN: 0.8, MAX_SPITS: 3,
     WATER_TICK: 0.16, WATER_FULL: 8, WATER_SPREAD: 5, WATER_REACH: 22, WATER_SLOW_LV: 3, WATER_SLOW: 0.5, AIR_BUBBLES: 8, AIR_SEC: 1, AIR_REFILL: 4, DROWN_EVERY: 2,
     SPORE_TIME: 6, PUFF_SWELL: 0.9, PUFF_R: 2.4,
     TOPO_FROM_M: 40, TOPO_COMING: 3, TOPO_FLEE: 6.2, TOPO_LIFE: 11,
@@ -189,8 +192,8 @@
     }
     if (ly === RH - 2) {
       const h2 = hash(rx, ry, s + 43);
-      if (lx === 2 && h2 < 0.33) return T.RELIC;
-      if (lx === 3 && h2 > 0.75) return T.CHEST;
+      if (lx === 2 && h2 < 0.12) return T.RELIC;
+      if (lx === 3 && h2 > 0.82) return T.CHEST;
     }
     return T.AIR;
   }
@@ -268,7 +271,7 @@
         else if (m >= 130 && hash(x, y, s + 76) < 0.0014) id = T.BOOST;
         else if (oreTable.total > 0) {
           const on = vnoise(x * 0.45, y * 0.45, s + 61) * 0.65 + hash(x, y, s + 63) * 0.35;
-          if (on > 0.6 - 0.05 * clamp01(m / 500) + 0.09 * clamp01((m - 650) / 150)) {
+          if (on > 0.6 - 0.05 * clamp01(m / 500) + 0.05 * clamp01((m - 480) / 60) + 0.1 * clamp01((m - 650) / 100)) {
             const u = hash(x, y, s + 67) < 0.18 ? hash(x, y, s + 69) : hash(Math.floor(x / 3), Math.floor(y / 3), s + 65);
             const o = D.ORES[pickOre(oreTable, u)];
             if (o.tier >= mt - 1) id = o.tile;
@@ -278,7 +281,11 @@
       if (w.lost && w.lost.x === x && w.lost.y === y) id = T.LOSTBOT;
       row[x] = id;
       if (id === T.LAVA) lv[x] = K.LAVA_LEVEL; else if (id === T.WATER) lv[x] = K.WATER_FULL;
-      if (id === T.RELIC) w.relics[x + ',' + y] = pickRelic(w);
+      if (id === T.RELIC) {
+        w.relics[x + ',' + y] = pickRelic(w);
+        // cada reliquia tiene un guardián dormido a su lado
+        if (room) w.entities.push({ type: 'guard', x: x + 2, y, tx: x + 2, ty: y, dir: -1, t: 0, mode: 'sleep', home: { x, y }, bites: 0, rest: 0, life: 0, moving: false });
+      }
     }
   }
 
@@ -341,7 +348,8 @@
     params = params || {};
     const st = G.stats();
     const seed = params.seed != null ? params.seed : (Math.random() * 0x7fffffff) | 0;
-    const world = createWorld(seed, params.lost !== undefined ? params.lost : pickLost(seed, params.camp != null ? params.camp : (G.state && G.state.startCamp) || 0));
+    const campIdx = params.camp != null ? params.camp : D.usableCamp(G.state || {}, G.state && G.state.startCamp);
+    const world = createWorld(seed, params.lost !== undefined ? params.lost : pickLost(seed, campIdx));
     const robot = {
       tx: START.tx, ty: START.ty, x: START.tx, y: START.ty,
       dir: 1, state: 'idle', dig: null,
@@ -367,6 +375,8 @@
       path: [{ x: START.tx, y: START.ty }], // camino del cable: casillas recorridas, sin bucles
       ascendTime: 0,
       lostBot: false,                // lleva remolcado un robot perdido
+      suit: st.suit, pressure: 0,    // zonas de presión que el traje no cubre
+      quake: 0, _quakeT: 14 + Math.random() * 14, _quakeStep: 0, _spitT: 2,
       _waterT: 0, _topoT: 25, _lostNear: false, _wet: false,
       // internos
       _pathIdx: new Map([[START.ty * 64 + START.tx, 0]]), _asc: null, _camps: {}, _magT: 0, _ghostT: 6, _baseLight: st.lightRadius,
@@ -375,9 +385,12 @@
     };
     G.run = run;
     emit('run:start', { run });
-    const campIdx = params.camp != null ? params.camp : (G.state && G.state.startCamp) || 0;
     const camp = D.CAMPS.find(c => c.i === campIdx);
-    if (camp && G.state.camps && G.state.camps.indexOf(camp.i) >= 0) startAtCamp(run, camp);
+    if (camp && G.state.camps && G.state.camps.indexOf(camp.i) >= 0) {
+      const S = G.state;
+      if (params.camp == null) { S.campTrips = S.campTrips || {}; S.campTrips[camp.i] = D.campTrips(S, camp.i) - 1; S.startCamp = camp.i; }
+      startAtCamp(run, camp);
+    }
     return run;
   }
 
@@ -404,7 +417,7 @@
     run._milestone = Math.floor(run.maxDepthM / 50);
     run.biome = D.biomeAt(run.depthM).key;
     run._camps[camp.i] = true;
-    emit('camp', { idx: camp.i, name: camp.name, start: true });
+    emit('camp', { idx: camp.i, name: camp.name, start: true, left: D.campTrips(G.state, camp.i) });
   }
 
   // Recuerda el camino de bajada. Si el robot pisa una casilla por la que ya pasó, el cable se recoge hasta ahí.
@@ -419,6 +432,7 @@
   function hurt(run, amount, source) {
     const r = run.robot;
     if (run.ended || r.state === 'dead' || run.ascending || r.invuln > 0) return;
+    if (run.pressure > 0) amount++; // sin traje, la presión hace que todo pegue más fuerte
     r.hp = Math.max(0, r.hp - amount);
     r.invuln = K.INVULN;
     emit('hurt', { amount, source, hp: r.hp });
@@ -759,7 +773,8 @@
       const S = G.state; S.camps = S.camps || [];
       const first = S.camps.indexOf(c.i) < 0;
       if (first) S.camps.push(c.i);
-      r.battery = r.maxBattery; r.hp = Math.min(r.maxHp, r.hp + 1);
+      S.campTrips = S.campTrips || {}; S.campTrips[c.i] = D.CAMP_TRIPS;
+      r.battery = Math.min(r.maxBattery, r.battery + r.maxBattery * D.CAMP_CHARGE); r.hp = Math.min(r.maxHp, r.hp + 1);
       run._flags.low = run._flags.danger = false;
       emit('camp', { idx: c.i, name: c.name, first });
     }
@@ -821,6 +836,111 @@
         emit('rock:fall', { x: s.tx, y: s.ty });
       }
     }
+  }
+
+  // ---- Temblor: avisa, sacude y suelta rocas del techo cerca del robot ----
+  function plainRock(id) { const d = tdef(id); return d.solid && !d.ore && !d.hazard && !d.pickup && id !== T.LOSTBOT && id !== T.BEDROCK; }
+  function updateQuake(run, dt) {
+    const w = run.world, r = run.robot;
+    if (run.quake <= 0) {
+      if (run.depthM < K.QUAKE_FROM_M || campZone(r.ty)) return;
+      if ((run._quakeT -= dt) > 0) return;
+      run._quakeT = 26 + Math.random() * 18;
+      run.quake = K.QUAKE_WARN + K.QUAKE_TIME; run._quakeStep = 0;
+      emit('quake', { warn: true });
+      return;
+    }
+    const was = run.quake; run.quake = Math.max(0, run.quake - dt);
+    if (run.quake > K.QUAKE_TIME) return;
+    if (was > K.QUAKE_TIME) emit('quake', {});
+    if ((run._quakeStep -= dt) > 0) return;
+    run._quakeStep = K.QUAKE_EVERY;
+    for (let k = 0; k < 6; k++) { // busca un techo: roca normal con aire debajo
+      const x = clamp(r.tx + Math.round((Math.random() + Math.random() - 1) * 7), 1, w.cols - 2);
+      let y = r.ty - 1 + Math.round(Math.random() * 3);
+      if (isSolid(getTile(w, x, y))) continue;
+      for (let n = 0; n < 7 && y > 1 && !isSolid(getTile(w, x, y - 1)); n++) y--;
+      if (y < 2 || campZone(y - 1) || !plainRock(getTile(w, x, y - 1))) continue;
+      setTile(w, x, y - 1, T.LOOSEROCK);
+      break;
+    }
+  }
+
+  // ---- Bolas de fuego: la lava burbujea un momento y escupe hacia el robot ----
+  function updateSpit(run, dt) {
+    const w = run.world, r = run.robot;
+    if (run.biome !== 'magma' && run.biome !== 'nucleo') return;
+    if ((run._spitT -= dt) > 0) return;
+    run._spitT = 0.5;
+    if (campZone(r.ty) || countType(w, 'spit') >= K.MAX_SPITS) return;
+    const c = [];
+    for (let y = Math.max(1, r.ty - 5); y <= r.ty + 7; y++) for (let x = Math.max(1, r.tx - 7); x <= Math.min(w.cols - 2, r.tx + 7); x++) {
+      if (getTile(w, x, y) === T.LAVA && getTile(w, x, y - 1) === T.AIR && Math.abs(x - r.tx) > 1) c.push(x, y);
+    }
+    if (!c.length) return;
+    const i = Math.floor(Math.random() * c.length / 2) * 2;
+    run._spitT = 1.8 + Math.random() * 1.8;
+    w.entities.push({ type: 'spit', x: c[i], y: c[i + 1] - 0.4, vx: 0, vy: 0, dir: 1, t: 0, fly: false });
+    emit('spit:warn', { x: c[i], y: c[i + 1] });
+  }
+  function updateSpitBall(run, e, dt) { // devuelve true si hay que quitarla
+    const w = run.world, r = run.robot;
+    if (!e.fly) {
+      if (e.t < K.SPIT_WARN) return getTile(w, e.x, Math.round(e.y + 0.4)) !== T.LAVA;
+      const T_ = 0.95; // tiempo de vuelo hasta donde está el robot al disparar
+      e.fly = true; e.vx = clamp((r.x - e.x) / T_, -8, 8); e.vy = clamp((r.y - e.y) / T_ - 0.5 * 15 * T_, -14, -4);
+      emit('spit', { x: e.x, y: e.y });
+      return false;
+    }
+    e.vy += 15 * dt; e.x += e.vx * dt; e.y += e.vy * dt;
+    if (!run.ascending && r.state !== 'dead' && Math.hypot(e.x - r.x, e.y - r.y) < 0.62) { hurt(run, 1, 'fire'); return true; }
+    if (isSolid(getTile(w, Math.round(e.x), Math.round(e.y))) || (e.t > 1.2 && getTile(w, Math.round(e.x), Math.round(e.y)) === T.LAVA) || e.t > 5) { emit('spit:hit', { x: e.x, y: e.y }); return true; }
+    return false;
+  }
+
+  // ---- Guardián de piedra: despierta al llevarte la reliquia y te sigue por los túneles ----
+  function guardOpen(w, x, y) {
+    if (x < 1 || x > w.cols - 2 || y < 1 || campZone(y)) return false;
+    const id = getTile(w, x, y); return id === T.AIR || id === T.WATER;
+  }
+  function guardStep(w, e, r) { // siguiente casilla del camino más corto hasta el robot
+    const X0 = 1, W = w.cols, y0 = Math.min(e.ty, r.ty) - 10, H = Math.abs(e.ty - r.ty) + 21, key = (x, y) => (y - y0) * W + x - X0;
+    if (H > 60) return null;
+    const from = new Int16Array(W * H).fill(-1), q = [r.tx, r.ty], goal = key(e.tx, e.ty);
+    from[key(r.tx, r.ty)] = 0;
+    for (let i = 0; i < q.length; i += 2) {
+      const x = q[i], y = q[i + 1];
+      for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (ny < y0 || ny >= y0 + H || nx < 1 || nx > w.cols - 2 || from[key(nx, ny)] >= 0) continue;
+        if (key(nx, ny) === goal) return { x, y };
+        if (!guardOpen(w, nx, ny)) continue;
+        from[key(nx, ny)] = 1; q.push(nx, ny);
+      }
+    }
+    return null;
+  }
+  function updateGuard(run, e, dt) { // devuelve true si se convierte en polvo
+    const w = run.world, r = run.robot, d = Math.hypot(r.x - e.x, r.y - e.y);
+    if (e.mode === 'sleep') {
+      if (getTile(w, e.home.x, e.home.y) !== T.RELIC) { e.mode = 'wake'; e.t = 0; if (d < 14) emit('guard:wake', { x: e.x, y: e.y }); }
+      return false;
+    }
+    if (e.mode === 'wake') { if (e.t >= K.GUARD_WAKE) e.mode = 'hunt'; return false; }
+    if (run.ascending) return false;
+    e.life += dt;
+    if (e.life > K.GUARD_LIFE || e.bites >= K.GUARD_BITES) { emit('guard:gone', { x: e.x, y: e.y }); return true; }
+    if ((e.rest -= dt) > 0) return false;
+    if (d < 0.85 && r.state !== 'dead' && r.invuln <= 0) { hurt(run, 1, 'guard'); e.bites++; e.rest = K.GUARD_REST; return false; }
+    if (!e.moving) {
+      const n = guardStep(w, e, r);
+      if (!n) { e.rest = 0.3; return false; }
+      if (n.x !== e.tx) e.dir = n.x > e.tx ? 1 : -1;
+      e.tx = n.x; e.ty = n.y; e.moving = true;
+    }
+    const dx = e.tx - e.x, dy = e.ty - e.y, m = Math.hypot(dx, dy), st = K.GUARD_SPEED * dt;
+    if (m <= st) { e.x = e.tx; e.y = e.ty; e.moving = false; } else { e.x += dx / m * st; e.y += dy / m * st; }
+    return false;
   }
 
   function updateLava(run, dt) {
@@ -1062,6 +1182,10 @@
         if (!run.ascending) updateBat(run, e, dt);
       } else if (e.type === 'topo') {
         if (updateTopo(run, e, dt)) ents.splice(i, 1);
+      } else if (e.type === 'guard') {
+        if (updateGuard(run, e, dt)) ents.splice(i, 1);
+      } else if (e.type === 'spit') {
+        if (updateSpitBall(run, e, dt)) ents.splice(i, 1);
       } else if (e.type === 'ghost') {
         const dx = r.x - e.x, dy = r.y - e.y, d = Math.hypot(dx, dy) || 1, sp = K.GHOST_SPEED * Math.min(1, e.t) * dt;
         e.x += dx / d * sp; e.y += dy / d * sp; e.dir = dx < 0 ? -1 : 1;
@@ -1105,6 +1229,8 @@
     }
     const b = D.biomeAt(run.depthM);
     if (b.key !== run.biome) { run.biome = b.key; emit('biome', { biome: b.key, name: b.name }); }
+    const p = campZone(r.ty) ? 0 : D.pressureAt(run.depthM, run.suit);
+    if (p !== run.pressure) { const up = p > run.pressure; run.pressure = p; if (up && !run.ascending) emit('pressure', { level: p }); }
     run.returnCost = Math.max(0, r.ty) * D.BATTERY.returnCostPerTile * run.returnFactor;
   }
 
@@ -1137,8 +1263,10 @@
 
     if (run.ascending) updateAscend(run, dt);
     else {
+      const b0 = r.battery;
       updateRobot(run, dt);
       if (run.fx.boost <= 0) r.battery -= D.BATTERY.idleDrainPerSec * (run.biome === 'hielo' ? 2.5 : 1) * dt;
+      if (r.battery < b0) r.battery -= (b0 - r.battery) * run.pressure * D.PRESSURE_DRAIN;
       trackPath(run, r.tx, r.ty);
       if (r.state !== 'dead') updateExtras(run, dt);
       if (r.state !== 'dead') updateLavaContact(run, dt);
@@ -1146,6 +1274,7 @@
     }
     if (run.ended) return;
 
+    if (!run.ascending && r.state !== 'dead') { updateQuake(run, dt); updateSpit(run, dt); }
     updateRocks(run, dt);
     updateLava(run, dt);
     updateWater(run, dt);
