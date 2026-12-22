@@ -1,8 +1,8 @@
 {
-  "version": 4,
+  "version": 5,
   "shell": 1,
-  "commit": "8b037ebda02bfbd76b9198773238ffa45246a7cd",
-  "notes": "Versión 2.0.2: burbujas de aire bajo el agua y el cofre mimo ya no se anuncia",
+  "commit": "94080b7eb4bcc438e593d6c3f746b656b6042ff3",
+  "notes": "Versión 2.0.3: el agua ya no se multiplica, cada bloque guarda 8 unidades que solo se mueven",
   "files": {
     "css/base.css": {
       "size": 401,
@@ -33,8 +33,8 @@
       "sha256": "2e45670962859c778f7ae5fc98cf19b498efc5c06b0a7af1af184afbe2fe4f1c"
     },
     "js/render.js": {
-      "size": 144785,
-      "sha256": "830411bf5dbd07c2327661d068099574dca1c88bc01e0a3266ee535650a40117"
+      "size": 144802,
+      "sha256": "ce64889b34947bca99d5653f20e2d7669b1ac369475dcac35fb383a3f9bd758c"
     },
     "js/ui.js": {
       "size": 109815,
@@ -42,11 +42,11 @@
     },
     "js/version.js": {
       "size": 155,
-      "sha256": "9b07e7606cb64ffaf75d590d2ccbafd2ae09fa7311dbe3c87044daec9396012d"
+      "sha256": "27c71621b41681ff4a68a96148b8ae12b2daea9e74e13df633817f95107cc447"
     },
     "js/world.js": {
-      "size": 54280,
-      "sha256": "c81b5587454e04360adc0295286a6808b5428ce719166edda6408ca6ec9dc75f"
+      "size": 54937,
+      "sha256": "3824be67a6cf4eb072033c75a51c892f64feb9d4550c5e780f9faee6fb199c94"
     }
   }
 }
